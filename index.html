@@ -3,19 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Doors</title>
+    <title>SMART DOORS</title>
+    <style>
+        body {
+            background-color: blue;
+            color: white;
+            text-align: center;
+            margin: 0;
+            font-family: serif;
+        }
+        .top-header {
+            background-color: green;
+            padding: 20px;
+        }
+        h1 {
+            margin: 0;
+        }
+        .login-section {
+            margin-top: 30px;
+        }
+        input {
+            margin-top: 5px;
+            margin-bottom: 15px;
+        }
+    </style>
 </head>
 <body>
-    <h1>SMART DOORS</h1>
-     <form action="/login" met
-     hod="POST">
-        <label for="username">Username:</label><br>
-        <input type="text" id="username" name="username" required><br><br>
 
-        <label for="password">Password:</label><br>
-        <input type="password" id="password" name="password" required><br><br>
+    <div class="top-header">
+        <h1>SMART DOORS</h1>
+    </div>
 
-        <button type="submit">Login</button>
-    </form>
+    <div class="login-section">
+        <form id="loginForm" action="/login" method="POST">
+            <label for="username">Username:</label><br>
+            <input type="text" id="username" name="username" required><br>
+
+            <label for="password">Password:</label><br>
+            <input type="password" id="password" name="password" required><br>
+
+            <button type="submit">Login</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById("loginForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+
+            // Replace this URL with your backend login endpoint
+            const response = await fetch("YOUR_BACKEND_URL/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+
+            if (response.ok) {
+                // Redirects each door owner to their dashboard
+                window.location.href = "dashboard.html";
+            } else {
+                alert("Invalid login");
+            }
+        });
+    </script>
+
 </body>
 </html>
+
