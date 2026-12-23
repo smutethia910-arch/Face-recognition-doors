@@ -61,18 +61,28 @@
         </table>
     </div>
 
-    <!-- 2. Register of Users Subsection -->
+     <!-- 2. Register of Users Subsection -->
     <div class="section">
         <h2>2. Register of Users</h2>
         <form id="userForm">
             <label for="userName">Name:</label><br>
             <input type="text" id="userName" name="userName" required><br>
+
+            <label for="userPhone">Phone Number:</label><br>
+            <input type="tel" id="userPhone" name="userPhone" required><br>
+
+            <label for="userId">ID Number:</label><br>
+            <input type="text" id="userId" name="userId" required><br>
+
             <button type="submit">Add User</button>
         </form>
         <br>
         <table id="usersTable">
             <tr>
                 <th>Name</th>
+                <th>Phone Number</th>
+                <th>ID Number</th>
+                <th>Date &amp; Time Registered</th>
                 <th>Action</th>
             </tr>
         </table>
