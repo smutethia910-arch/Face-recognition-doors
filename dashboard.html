@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIENT SECTION</title>
+    <style>
+        body {
+            background-color: blue;
+            color: white;
+            text-align: center;
+            margin: 0;
+            font-family: serif;
+        }
+        .top-header {
+            background-color: green;
+            padding: 20px;
+        }
+        h1 {
+            margin: 0;
+        }
+        .section {
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+        table {
+            margin: 0 auto;
+            border-collapse: collapse;
+            background-color: white;
+            color: black;
+        }
+        th, td {
+            border: 1px solid black;
+            padding: 8px 15px;
+        }
+        input {
+            margin-top: 5px;
+            margin-bottom: 10px;
+        }
+        button {
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <h1>CLIENT SECTION</h1>
+    </div>
+
+    <!-- 1. Members Subsection -->
+    <div class="section">
+        <h2>1. Members</h2>
+        <table>
+            <tr>
+                <th>Total Members</th>
+            </tr>
+            <tr>
+                <td id="memberCount">0</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- 2. Register of Users Subsection -->
+    <div class="section">
+        <h2>2. Register of Users</h2>
+        <form id="userForm">
+            <label for="userName">Name:</label><br>
+            <input type="text" id="userName" name="userName" required><br>
+            <button type="submit">Add User</button>
+        </form>
+        <br>
+        <table id="usersTable">
+            <tr>
+                <th>Name</th>
+                <th>Action</th>
+            </tr>
+        </table>
+    </div>
+
+    <!-- 3. Blockchain Subsection -->
+    <div class="section">
+        <h2>3. Blockchain</h2>
+        <table id="blockchainTable">
+            <tr>
+                <th>Name</th>
+                <th>Time Entered</th>
+            </tr>
+        </table>
+    </div>
+
+    <script>
+        // Placeholder script so you can test adding/deleting users before connecting your backend
+        const usersTable = document.getElementById("usersTable");
+        const memberCount = document.getElementById("memberCount");
+        let count = 0;
+
+        document.getElementById("userForm").addEventListener("submit", function(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById("userName");
+            const name = nameInput.value;
+
+            const row = usersTable.insertRow();
+            const nameCell = row.insertCell(0);
+            const actionCell = row.insertCell(1);
+
+            nameCell.textContent = name;
+            
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete User";
+            deleteBtn.onclick = function() {
+                usersTable.deleteRow(row.rowIndex);
+                count--;
+                memberCount.textContent = count;
+            };
+            actionCell.appendChild(deleteBtn);
+
+            count++;
+            memberCount.textContent = count;
+            nameInput.value = "";
+        });
+    </script>
+
+</body>
+</html>
