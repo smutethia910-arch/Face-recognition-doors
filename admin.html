@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Section</title>
+    <style>
+        body {
+            background-color: blue;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: green;
+            padding: 20px;
+        }
+        h1 {
+            margin: 0;
+        }
+        .section {
+            margin: 30px auto;
+            padding: 20px;
+            max-width: 600px;
+            border: 1px solid white;
+            border-radius: 5px;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            font-size: 16px;
+        }
+        table {
+            width: 100%;
+            margin-top: 10px;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid white;
+            padding: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Admin Section</h1>
+    </header>
+
+    <div class="section">
+        <h2>Active Doors</h2>
+        <p>Main Entrance - Online</p>
+        <p>Office Door 2 - Online</p>
+    </div>
+
+    <div class="section">
+        <h2>Security Alert</h2>
+        <p>No unauthorized attempts detected.</p>
+    </div>
+
+    <div class="section">
+        <h2>Notifications</h2>
+        <p>System running normally.</p>
+    </div>
+
+    <div class="section">
+        <h2>Add New Client</h2>
+        <form action="/add-client" method="POST">
+            <input type="text" name="name" placeholder="Client Name" required><br>
+            <input type="tel" name="phone" placeholder="Phone Number" required><br>
+            <input type="email" name="email" placeholder="Email Address" required><br>
+            <button type="submit">Add Client</button>
+        </form>
+    </div>
+
+    <div class="section">
+        <h2>Registered Members</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Assigned Door</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>John Doe</td>
+                    <td>0700000000</td>
+                    <td>Main Entrance</td>
+                    <td><button type="button">Revoke</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>
