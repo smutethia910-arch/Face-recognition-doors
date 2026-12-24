@@ -3,132 +3,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CLIENT SECTION</title>
+    <title>Client Dashboard</title>
     <style>
         body {
             background-color: blue;
             color: white;
+            font-family: Arial, sans-serif;
             text-align: center;
             margin: 0;
-            font-family: serif;
+            padding: 0;
         }
-        .top-header {
+        header {
             background-color: green;
             padding: 20px;
         }
-        h1 {
-            margin: 0;
-        }
+        h1 { margin: 0; }
         .section {
-            margin-top: 30px;
-            margin-bottom: 30px;
+            margin: 30px auto;
+            padding: 20px;
+            max-width: 700px;
+            border: 1px solid white;
+            border-radius: 5px;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            font-size: 16px;
         }
         table {
-            margin: 0 auto;
+            width: 100%;
+            margin-top: 10px;
             border-collapse: collapse;
-            background-color: white;
-            color: black;
         }
         th, td {
-            border: 1px solid black;
-            padding: 8px 15px;
+            border: 1px solid white;
+            padding: 8px;
         }
-        input {
-            margin-top: 5px;
-            margin-bottom: 10px;
-        }
-        button {
-            margin-top: 5px;
+        .logout-btn {
+            background-color: red;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
         }
     </style>
 </head>
 <body>
 
-    <div class="top-header">
-        <h1>CLIENT SECTION</h1>
-    </div>
+    <header>
+        <h1 id="welcomeHeader">Client Dashboard</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </header>
 
-    <!-- 1. Members Subsection -->
     <div class="section">
-        <h2>1. Members</h2>
-        <table>
-            <tr>
-                <th>Total Members</th>
-            </tr>
-            <tr>
-                <td id="memberCount">0</td>
-            </tr>
-        </table>
-    </div>
-
-     <!-- 2. Register of Users Subsection -->
-    <div class="section">
-        <h2>2. Register of Users</h2>
-        <form id="userForm">
-            <label for="userName">Name:</label><br>
-            <input type="text" id="userName" name="userName" required><br>
-
-            <label for="userPhone">Phone Number:</label><br>
-            <input type="tel" id="userPhone" name="userPhone" required><br>
-
-            <label for="userId">ID Number:</label><br>
-            <input type="text" id="userId" name="userId" required><br>
-
-            <button type="submit">Add User</button>
+        <h2>Register Door User</h2>
+        <form id="registerUserForm">
+            <input type="text" id="memberName" placeholder="Full Name" required><br>
+            <input type="tel" id="memberPhone" placeholder="Phone Number" required><br>
+            <input type="text" id="memberIdNumber" placeholder="ID Number" required><br>
+            <button type="submit">Register User</button>
         </form>
-        <br>
-        <table id="usersTable">
-            <tr>
-                <th>Name</th>
-                <th>Phone Number</th>
-                <th>ID Number</th>
-                <th>Date &amp; Time Registered</th>
-                <th>Action</th>
-            </tr>
-        </table>
+        <p id="formStatus"></p>
     </div>
 
-    <!-- 3. Blockchain Subsection -->
     <div class="section">
-        <h2>3. Blockchain</h2>
-        <table id="blockchainTable">
-            <tr>
-                <th>Name</th>
-                <th>Time Entered</th>
-            </tr>
+        <h2>Register of Users</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone Number</th>
+                    <th>ID Number</th>
+                    <th>Date & Time Registered</th>
+                </tr>
+            </thead>
+            <tbody id="membersTableBody">
+                <!-- Client's registered users load here -->
+            </tbody>
         </table>
     </div>
 
     <script>
-        // Placeholder script so you can test adding/deleting users before connecting your backend
-        const usersTable = document.getElementById("usersTable");
-        const memberCount = document.getElementById("memberCount");
-        let count = 0;
+        // REPLACE WITH YOUR ACTUAL RENDER URL (no trailing slash)
+        const BACKEND_URL = "https://YOUR_RENDER_BACKEND_https://onrender.com";
 
-        document.getElementById("userForm").addEventListener("submit", function(event) {
-            event.preventDefault();
-            const nameInput = document.getElementById("userName");
-            const name = nameInput.value;
+        // 1. Check if client is logged in
+        const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+        if (!currentUser) {
+            window.location.href = "index.html"; // Kick back to login if not logged in
+        } else {
+            document.getElementById("welcomeHeader").textContent = `Welcome, ${currentUser.name}`;
+        }
 
-            const row = usersTable.insertRow();
-            const nameCell = row.insertCell(0);
-            const actionCell = row.insertCell(1);
+        function logout() {
+            localStorage.removeItem("currentUser");
+            window.location.href = "index.html";
+        }
 
-            nameCell.textContent = name;
-            
-            const deleteBtn = document.createElement("button");
-            deleteBtn.textContent = "Delete User";
-            deleteBtn.onclick = function() {
-                usersTable.deleteRow(row.rowIndex);
-                count--;
-                memberCount.textContent = count;
+        // 2. Load only the door users belonging to this specific client
+        async function loadDoorUsers() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/door-users/${currentUser.id}`);
+                const data = await response.json();
+                const tbody = document.getElementById("membersTableBody");
+                tbody.innerHTML = "";
+
+                data.members.forEach(member => {
+                    const row = `<tr>
+                        <td>${member.name}</td>
+                        <td>${member.phone}</td>
+                        <td>${member.id_number}</td>
+                        <td>${member.registered_at}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                console.error("Error loading door users:", error);
+            }
+        }
+
+        // 3. Register a new door user under this client's ID
+        document.getElementById("registerUserForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const statusMsg = document.getElementById("formStatus");
+            statusMsg.textContent = "Saving user...";
+
+            const payload = {
+                client_id: currentUser.id,
+                name: document.getElementById("memberName").value,
+                phone: document.getElementById("memberPhone").value,
+                id_number: document.getElementById("memberIdNumber").value
             };
-            actionCell.appendChild(deleteBtn);
 
-            count++;
-            memberCount.textContent = count;
-            nameInput.value = "";
+            try {
+                const response = await fetch(`${BACKEND_URL}/add-door-user`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    statusMsg.textContent = result.message;
+                    document.getElementById("registerUserForm").reset();
+                    loadDoorUsers(); // Refresh table immediately
+                } else {
+                    statusMsg.textContent = "Error: " + result.error;
+                }
+            } catch (error) {
+                statusMsg.textContent = "Network error. Could not save user.";
+            }
         });
+
+        // Load the client's table as soon as dashboard opens
+        loadDoorUsers();
     </script>
 
 </body>
