@@ -17,9 +17,7 @@
             background-color: green;
             padding: 20px;
         }
-        h1 {
-            margin: 0;
-        }
+        h1 { margin: 0; }
         .section {
             margin: 30px auto;
             padding: 20px;
@@ -67,13 +65,14 @@
 
     <div class="section">
         <h2>Add New Client</h2>
-        <form action="/add-client" method="POST">
-            <input type="text" name="name" placeholder="Client Name" required><br>
-            <input type="tel" name="phone" placeholder="Phone Number" required><br>
-            <input type="email" name="email" placeholder="Email Address" required><br>
-            <input type="password" name="password" placeholder="Client Password" required><br>
+        <form id="addClientForm">
+            <input type="text" id="name" placeholder="Client Name" required><br>
+            <input type="tel" id="phone" placeholder="Phone Number" required><br>
+            <input type="email" id="email" placeholder="Email Address" required><br>
+            <input type="password" id="password" placeholder="Client Password" required><br>
             <button type="submit">Add Client</button>
         </form>
+        <p id="statusMessage"></p>
     </div>
 
     <div class="section">
@@ -83,20 +82,76 @@
                 <tr>
                     <th>Name</th>
                     <th>Phone</th>
-                    <th>Assigned Door</th>
-                    <th>Action</th>
+                    <th>Email</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>John Doe</td>
-                    <td>0700000000</td>
-                    <td>Main Entrance</td>
-                    <td><button type="button">Revoke</button></td>
-                </tr>
+            <tbody id="clientsTableBody">
+                <!-- Clients will load automatically here -->
             </tbody>
         </table>
     </div>
+
+    <script>
+        // REPLACE THIS WITH YOUR ACTUAL RENDER URL (no trailing slash)
+        const BACKEND_URL = "https://YOUR_RENDER_BACKEND_https://onrender.com";
+
+        // Load registered clients when page opens
+        async function loadClients() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/clients`);
+                const data = await response.json();
+                const tbody = document.getElementById("clientsTableBody");
+                tbody.innerHTML = "";
+
+                data.clients.forEach(client => {
+                    const row = `<tr>
+                        <td>${client.name}</td>
+                        <td>${client.phone || "N/A"}</td>
+                        <td>${client.email}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                console.error("Error loading clients:", error);
+            }
+        }
+
+        // Submit new client to Render backend
+        document.getElementById("addClientForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const statusMsg = document.getElementById("statusMessage");
+            statusMsg.textContent = "Adding client...";
+
+            const clientData = {
+                name: document.getElementById("name").value,
+                phone: document.getElementById("phone").value,
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+            };
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/add-client`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(clientData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    statusMsg.textContent = result.message;
+                    document.getElementById("addClientForm").reset();
+                    loadClients(); // Refresh the table immediately
+                } else {
+                    statusMsg.textContent = "Error: " + result.error;
+                }
+            } catch (error) {
+                statusMsg.textContent = "Network error. Check if Render backend is awake.";
+            }
+        });
+
+        loadClients();
+    </script>
 
 </body>
 </html>
