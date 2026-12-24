@@ -118,8 +118,8 @@
                     </tr>`;
                     tbody.innerHTML += row;
                 });
-            } catch (error) {
-                console.error("Error loading door users:", error);
+             } catch (error) {
+                statusMsg.textContent = "Error details: " + error.message;
             }
         }
 
@@ -152,8 +152,8 @@
                 } else {
                     statusMsg.textContent = "Error: " + result.error;
                 }
-            } catch (error) {
-                statusMsg.textContent = "Network error. Could not save user.";
+             } catch (error) {
+                statusMsg.textContent = "Error details: " + error.message;
             }
         });
 
