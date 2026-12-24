@@ -112,8 +112,8 @@
                     </tr>`;
                     tbody.innerHTML += row;
                 });
-            } catch (error) {
-                console.error("Error loading clients:", error);
+             } catch (error) {
+                statusMsg.textContent = "Error details: " + error.message;
             }
         }
 
@@ -146,8 +146,8 @@
                 } else {
                     statusMsg.textContent = "Error: " + result.error;
                 }
-            } catch (error) {
-                statusMsg.textContent = "Network error. Check if Render backend is awake.";
+             } catch (error) {
+                statusMsg.textContent = "Error details: " + error.message;
             }
         });
 
