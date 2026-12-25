@@ -50,7 +50,6 @@
             border-radius: 8px;
             font-size: 16px;
             font-weight: 600;
-            text-decoration: none;
             cursor: pointer;
             border: none;
             transition: background-color 0.2s ease;
@@ -159,22 +158,21 @@
             optionsContainer.style.display = 'none';
             resetBtn.style.display = 'inline-block';
             statusMessage.style.color = "#444";
-            statusMessage.textContent = "Requesting camera access...";
+            statusMessage.textContent = "Requesting laptop camera...";
 
-            // Check if browser allows camera API in this context
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 statusMessage.style.color = "#dc3545";
-                statusMessage.textContent = "Camera blocked: You must open this page over HTTPS or localhost (not file:// or raw IP over HTTP).";
+                statusMessage.textContent = "Camera blocked: Open this page via http://localhost (not file://).";
                 return;
             }
 
             try {
-                // Use simple video constraint first so both laptop & phone cameras connect reliably
+                // video: true works best for laptop webcams AND defaults to front camera on phones
                 activeStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: "user" },
+                    video: true,
                     audio: false
                 });
-                
+
                 videoElement.style.display = "block";
                 videoElement.srcObject = activeStream;
                 await videoElement.play();
@@ -265,3 +263,6 @@
             videoElement.style.display = 'none';
             captureBtn.style.display = 'none';
             captureBtn.disabled = false;
+            alternativeSection.style.display = 'none';
+            resetBtn.style.display = 'none';
+            optionsContainer.style.display = 'flex';
