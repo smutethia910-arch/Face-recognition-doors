@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Verification</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 420px;
+            padding: 32px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        h2 {
+            color: #1a1a1a;
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+        p.subtitle {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.2s ease;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: #ffffff;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        .btn-secondary {
+            background-color: #e9ecef;
+            color: #333333;
+        }
+        .btn-secondary:hover {
+            background-color: #dde2e6;
+        }
+        .btn-success {
+            background-color: #28a745;
+            color: #ffffff;
+            margin-top: 12px;
+        }
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        video {
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 16px;
+            background: #000;
+            transform: scaleX(-1);
+            display: none;
+        }
+        #alternativeSection {
+            display: none;
+            margin-top: 16px;
+            text-align: left;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        #statusMessage {
+            margin-top: 16px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #444;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 16px;
+            font-size: 14px;
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Verify Access</h2>
+        <p class="subtitle">Choose how you would like to continue</p>
+
+        <!-- Main Options -->
+        <div class="button-group" id="optionsContainer">
+            <a href="#" id="openCameraBtn" class="btn btn-primary">1. Open Camera</a>
+            <a href="#" id="tryAnotherWayBtn" class="btn btn-secondary">2. Try Another Way</a>
+        </div>
+
+        <!-- Camera Feed & Capture Button -->
+        <video id="cameraFeed" autoplay playsinline></video>
+        <button type="button" id="captureBtn" class="btn btn-success" style="display: none;">Capture & Verify Face</button>
+        <canvas id="snapshotCanvas" style="display: none;"></canvas>
+
+        <!-- Alternative Method View -->
+        <div id="alternativeSection">
+            <label for="fallbackCode" style="font-size: 14px; font-weight: 600; color: #333;">Enter Access Code / OTP</label>
+            <input type="text" id="fallbackCode" placeholder="e.g. 482910">
+            <button type="button" id="submitCodeBtn" class="btn btn-primary">Verify Code</button>
+        </div>
+
+        <p id="statusMessage"></p>
+        <a href="#" id="resetBtn" class="back-link" style="display: none;">&larr; Back to options</a>
+    </div>
+
+    <script>
+        const optionsContainer = document.getElementById('optionsContainer');
+        const openCameraBtn = document.getElementById('openCameraBtn');
+        const tryAnotherWayBtn = document.getElementById('tryAnotherWayBtn');
+        const videoElement = document.getElementById('cameraFeed');
+        const captureBtn = document.getElementById('captureBtn');
+        const canvas = document.getElementById('snapshotCanvas');
+        const alternativeSection = document.getElementById('alternativeSection');
+        const statusMessage = document.getElementById('statusMessage');
+        const resetBtn = document.getElementById('resetBtn');
+        const submitCodeBtn = document.getElementById('submitCodeBtn');
+
+        let activeStream = null;
+
+        // 1. Open Camera
+        openCameraBtn.addEventListener('click', async function(event) {
+            event.preventDefault();
+            optionsContainer.style.display = 'none';
+            resetBtn.style.display = 'inline-block';
+            statusMessage.textContent = "Requesting camera access...";
+
+            try {
+                activeStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user" },
+                    audio: false
+                });
+                
+                videoElement.style.display = "block";
+                videoElement.srcObject = activeStream;
+                captureBtn.style.display = "block";
+                statusMessage.textContent = "Position your face in the frame and click Capture.";
+            } catch (error) {
+                console.error("Camera error:", error);
+                statusMessage.textContent = "Could not open camera. Please allow permissions or try another way.";
+            }
+        });
+
+        // 2. Capture Photo & Send to Backend for Comparison
+        captureBtn.addEventListener('click', async function() {
+            // Draw the current video frame onto the hidden canvas
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            canvas.getContext('2d').drawImage(videoElement, 0, 0);
+
+            // Convert the snapped photo into a Base64 JPEG string
+            const capturedImageBase64 = canvas.toDataURL('image/jpeg');
+            
+            statusMessage.textContent = "Comparing photo with known users...";
+            captureBtn.disabled = true;
+
+            // =========================================================================
+            // [BACKEND CONNECTION POINT 1: FACE COMPARISON]
+            // Replace '/verify-face' with your Python Flask (or Node) backend route URL.
+            // Your backend will receive { image: "data:image/jpeg;base64,..." },
+            // compare it against your known users folder, and return JSON:
+            // e.g., { "match": true, "message": "Access Granted: Welcome!" }
+            // =========================================================================
+            try {
+                const response = await fetch('/verify-face', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image: capturedImageBase64 })
+                });
+
+                const result = await response.json();
+
+                if (result.match) {
+                    statusMessage.style.color = "#28a745";
+                    statusMessage.textContent = result.message || "Access Granted!";
+                    stopCamera();
+                    captureBtn.style.display = "none";
+                } else {
+                    statusMessage.style.color = "#dc3545";
+                    statusMessage.textContent = result.message || "Face not recognized. Try again.";
+                    captureBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error("Backend error:", error);
+                statusMessage.style.color = "#dc3545";
+                statusMessage.textContent = "Could not reach verification server.";
+                captureBtn.disabled = false;
+            }
+            // =========================================================================
+        });
+
+        // 3. Try Another Way
+        tryAnotherWayBtn.addEventListener('click', function(event) {
+            event.preventDefault();
+            optionsContainer.style.display = 'none';
+            alternativeSection.style.display = 'block';
+            resetBtn.style.display = 'inline-block';
+            statusMessage.textContent = "";
+        });
+
+        // 4. Verify Fallback Code / OTP
+        submitCodeBtn.addEventListener('click', async function() {
+            const code = document.getElementById('fallbackCode').value.trim();
+            if (!code) {
+                statusMessage.textContent = "Please enter a valid code.";
+                return;
+            }
+
+            statusMessage.textContent = "Verifying code...";
+
+            // =========================================================================
+            // [BACKEND CONNECTION POINT 2: OTP / FALLBACK CODE VERIFICATION]
+            // Replace '/verify-code' with your backend route that checks the OTP.
+            // =========================================================================
+            try {
+                const response = await fetch('/verify-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code })
