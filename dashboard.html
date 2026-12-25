@@ -21,7 +21,7 @@
         .section {
             margin: 30px auto;
             padding: 20px;
-            max-width: 700px;
+            max-width: 800px;
             border: 1px solid white;
             border-radius: 5px;
         }
@@ -45,6 +45,15 @@
             border: none;
             cursor: pointer;
             margin-top: 10px;
+        }
+        .upload-link {
+            color: #ffeb3b;
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .upload-link:hover {
+            color: #ffffff;
         }
     </style>
 </head>
@@ -75,6 +84,7 @@
                     <th>Phone Number</th>
                     <th>ID Number</th>
                     <th>Date & Time Registered</th>
+                    <th>Face Photo</th>
                 </tr>
             </thead>
             <tbody id="membersTableBody">
@@ -83,15 +93,16 @@
         </table>
     </div>
 
-    <script>
-        // REPLACE WITH YOUR ACTUAL RENDER URL (no trailing slash)
-        const BACKEND_URL = "https://face-blockchain-app.onrender.com";
+    <!-- Hidden file input used when clicking "Upload Photo" on any row -->
+    <input type="file" id="hiddenPhotoInput" accept="image/*" style="display: none;">
 
+    <script>
+        const BACKEND_URL = "https://face-blockchain-app.onrender.com";
 
         // 1. Check if client is logged in
         const currentUser = JSON.parse(localStorage.getItem("currentUser"));
         if (!currentUser) {
-            window.location.href = "index.html"; // Kick back to login if not logged in
+            window.location.href = "index.html";
         } else {
             document.getElementById("welcomeHeader").textContent = `Welcome, ${currentUser.name}`;
         }
@@ -100,6 +111,61 @@
             localStorage.removeItem("currentUser");
             window.location.href = "index.html";
         }
+
+        // Helper: Convert "Solomon Mutethia" -> "solomon.jpg"
+        function formatPhotoFilename(fullName) {
+            const firstName = fullName.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+            return `${firstName}.jpg`;
+        }
+
+        // Track which row is currently uploading a photo
+        let selectedUserName = "";
+        let selectedStatusSpan = null;
+        const hiddenPhotoInput = document.getElementById("hiddenPhotoInput");
+
+        // Trigger file picker when "Upload Photo" link is clicked
+        function triggerPhotoUpload(fullName, linkElement) {
+            selectedUserName = fullName;
+            selectedStatusSpan = linkElement;
+            hiddenPhotoInput.value = ""; // Reset previous selection
+            hiddenPhotoInput.click();
+        }
+
+        // Send selected photo to backend as "solomon.jpg"
+        hiddenPhotoInput.addEventListener("change", async function() {
+            const file = this.files[0];
+            if (!file || !selectedUserName) return;
+
+            const targetFilename = formatPhotoFilename(selectedUserName);
+            selectedStatusSpan.textContent = "Uploading...";
+            selectedStatusSpan.style.color = "#ffffff";
+
+            const formData = new FormData();
+            formData.append("photo", file, targetFilename);
+            formData.append("filename", targetFilename);
+            formData.append("client_id", currentUser.id);
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/upload-user-photo`, {
+                    method: "POST",
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    selectedStatusSpan.textContent = `Saved (${targetFilename})`;
+                    selectedStatusSpan.style.color = "#7CFC00";
+                } else {
+                    selectedStatusSpan.textContent = "Failed. Retry?";
+                    selectedStatusSpan.style.color = "#ff6b6b";
+                    alert("Upload error: " + (result.error || "Unknown error"));
+                }
+            } catch (error) {
+                selectedStatusSpan.textContent = "Error. Retry?";
+                selectedStatusSpan.style.color = "#ff6b6b";
+                alert("Network error: " + error.message);
+            }
+        });
 
         // 2. Load only the door users belonging to this specific client
         async function loadDoorUsers() {
@@ -110,16 +176,22 @@
                 tbody.innerHTML = "";
 
                 data.members.forEach(member => {
-                    const row = `<tr>
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
                         <td>${member.name}</td>
                         <td>${member.phone}</td>
                         <td>${member.id_number}</td>
                         <td>${member.registered_at}</td>
-                    </tr>`;
-                    tbody.innerHTML += row;
+                        <td>
+                            <a href="#" class="upload-link" onclick="event.preventDefault(); triggerPhotoUpload('${member.name.replace(/'/g, "\\'")}', this);">
+                                Upload Photo
+                            </a>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
                 });
-             } catch (error) {
-                statusMsg.textContent = "Error details: " + error.message;
+            } catch (error) {
+                document.getElementById("formStatus").textContent = "Error details: " + error.message;
             }
         }
 
@@ -148,16 +220,15 @@
                 if (response.ok) {
                     statusMsg.textContent = result.message;
                     document.getElementById("registerUserForm").reset();
-                    loadDoorUsers(); // Refresh table immediately
+                    loadDoorUsers();
                 } else {
                     statusMsg.textContent = "Error: " + result.error;
                 }
-             } catch (error) {
+            } catch (error) {
                 statusMsg.textContent = "Error details: " + error.message;
             }
         });
 
-        // Load the client's table as soon as dashboard opens
         loadDoorUsers();
     </script>
 
