@@ -21,7 +21,7 @@
         .section {
             margin: 30px auto;
             padding: 20px;
-            max-width: 600px;
+            max-width: 750px;
             border: 1px solid white;
             border-radius: 5px;
         }
@@ -38,6 +38,33 @@
         th, td {
             border: 1px solid white;
             padding: 8px;
+        }
+        .photo-link {
+            color: #ffeb3b;
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .photo-link:hover {
+            color: #ffffff;
+        }
+        .gallery-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        .photo-card {
+            border: 1px solid white;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .photo-card img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 4px;
         }
     </style>
 </head>
@@ -83,6 +110,8 @@
                     <th>Name</th>
                     <th>Phone</th>
                     <th>Email</th>
+                    <th>Registered Users</th>
+                    <th>Users Photos</th>
                 </tr>
             </thead>
             <tbody id="clientsTableBody">
@@ -91,13 +120,20 @@
         </table>
     </div>
 
-    <script>
-        // REPLACE THIS WITH YOUR ACTUAL RENDER URL (no trailing slash)
-         const BACKEND_URL = "https://face-blockchain-app.onrender.com";
+    <!-- Photo viewer section that opens when clicking "View Photos" -->
+    <div class="section" id="memberPhotosSection" style="display: none;">
+        <h2 id="memberPhotosTitle">Saved User Photos</h2>
+        <div class="gallery-grid" id="memberPhotosGrid"></div>
+        <br>
+        <button type="button" onclick="document.getElementById('memberPhotosSection').style.display='none'">Close Photos</button>
+    </div>
 
+    <script>
+        const BACKEND_URL = "https://face-blockchain-app.onrender.com";
 
         // Load registered clients when page opens
         async function loadClients() {
+            const statusMsg = document.getElementById("statusMessage");
             try {
                 const response = await fetch(`${BACKEND_URL}/clients`);
                 const data = await response.json();
@@ -109,11 +145,52 @@
                         <td>${client.name}</td>
                         <td>${client.phone || "N/A"}</td>
                         <td>${client.email}</td>
+                        <td>${client.user_count || 0}</td>
+                        <td>
+                            <a href="#" class="photo-link" onclick="event.preventDefault(); viewMemberPhotos(${client.id}, '${client.name.replace(/'/g, "\\'")}');">
+                                View Photos
+                            </a>
+                        </td>
                     </tr>`;
                     tbody.innerHTML += row;
                 });
-             } catch (error) {
+            } catch (error) {
                 statusMsg.textContent = "Error details: " + error.message;
+            }
+        }
+
+        // Open and display saved photos belonging to a specific member
+        async function viewMemberPhotos(clientId, clientName) {
+            const section = document.getElementById("memberPhotosSection");
+            const title = document.getElementById("memberPhotosTitle");
+            const grid = document.getElementById("memberPhotosGrid");
+
+            section.style.display = "block";
+            title.textContent = `${clientName}'s Users Photos`;
+            grid.innerHTML = "<p>Loading photos...</p>";
+            section.scrollIntoView({ behavior: "smooth" });
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/client-photos/${clientId}`);
+                const data = await response.json();
+                grid.innerHTML = "";
+
+                if (!data.photos || data.photos.length === 0) {
+                    grid.innerHTML = "<p>No photos uploaded for this member's users yet.</p>";
+                    return;
+                }
+
+                data.photos.forEach(filename => {
+                    const card = document.createElement("div");
+                    card.className = "photo-card";
+                    card.innerHTML = `
+                        <img src="${BACKEND_URL}/known-photos/${filename}" alt="${filename}">
+                        <p style="margin-top: 6px; font-weight: bold;">${filename}</p>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                grid.innerHTML = `<p>Error loading photos: ${error.message}</p>`;
             }
         }
 
@@ -146,7 +223,7 @@
                 } else {
                     statusMsg.textContent = "Error: " + result.error;
                 }
-             } catch (error) {
+            } catch (error) {
                 statusMsg.textContent = "Error details: " + error.message;
             }
         });
