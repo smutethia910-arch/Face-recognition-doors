@@ -25,6 +25,25 @@
             border: 1px solid white;
             border-radius: 5px;
         }
+        .chain-box {
+            margin: 25px auto;
+            padding: 15px 20px;
+            max-width: 800px;
+            border: 1px solid white;
+            border-radius: 5px;
+            background-color: rgba(0, 0, 0, 0.25);
+        }
+        .chain-toggle-link {
+            color: #ffeb3b;
+            font-size: 20px;
+            font-weight: bold;
+            text-decoration: underline;
+            cursor: pointer;
+            display: inline-block;
+        }
+        .chain-toggle-link:hover {
+            color: #ffffff;
+        }
         input, button {
             padding: 10px;
             margin: 5px;
@@ -38,6 +57,7 @@
         th, td {
             border: 1px solid white;
             padding: 8px;
+            font-size: 14px;
         }
         .logout-btn {
             background-color: red;
@@ -54,6 +74,10 @@
         }
         .upload-link:hover {
             color: #ffffff;
+        }
+        .hash-cell {
+            font-family: monospace;
+            font-size: 12px;
         }
     </style>
 </head>
@@ -73,6 +97,42 @@
             <button type="submit">Register User</button>
         </form>
         <p id="formStatus"></p>
+    </div>
+
+    <!-- Small Chain Box Above Registered Users Table -->
+    <div class="chain-box">
+        <a href="#" class="chain-toggle-link" onclick="event.preventDefault(); toggleBlockchainTable();">
+            Chain
+        </a>
+        <div style="font-size: 13px; margin-top: 4px; color: #e0e0e0;">
+            Click "Chain" to view tabulated door access blockchain records
+        </div>
+
+        <!-- Hidden Blockchain Table (Appears when Chain is clicked) -->
+        <div id="blockchainSection" style="display: none; margin-top: 15px; overflow-x: auto;">
+            <p id="chainIntegrityStatus" style="font-weight: bold; margin: 8px 0;"></p>
+            <button type="button" onclick="loadBlockchainLogs()" style="padding: 6px 12px; font-size: 14px; cursor: pointer;">
+                Refresh Chain
+            </button>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Block #</th>
+                        <th>Door User</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th>Date & Time</th>
+                        <th>Previous Hash</th>
+                        <th>Block Hash (SHA-256)</th>
+                    </tr>
+                </thead>
+                <tbody id="blockchainTableBody">
+                    <tr>
+                        <td colspan="7">Loading blockchain records...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="section">
@@ -112,6 +172,63 @@
             window.location.href = "index.html";
         }
 
+        // Toggle Blockchain Table visibility when "Chain" is clicked
+        function toggleBlockchainTable() {
+            const chainDiv = document.getElementById("blockchainSection");
+            if (chainDiv.style.display === "none") {
+                chainDiv.style.display = "block";
+                loadBlockchainLogs();
+            } else {
+                chainDiv.style.display = "none";
+            }
+        }
+
+        // Fetch tabulated blockchain records for this specific client
+        async function loadBlockchainLogs() {
+            const tbody = document.getElementById("blockchainTableBody");
+            const statusBanner = document.getElementById("chainIntegrityStatus");
+            tbody.innerHTML = `<tr><td colspan="7">Fetching blockchain ledger...</td></tr>`;
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/access-logs/${currentUser.id}`);
+                const data = await response.json();
+
+                if (data.chain_valid) {
+                    statusBanner.textContent = "✔ Blockchain Status: Verified & Intact";
+                    statusBanner.style.color = "#7CFC00";
+                } else {
+                    statusBanner.textContent = "⚠ Blockchain Status: Hash Mismatch Detected";
+                    statusBanner.style.color = "#ff6b6b";
+                }
+
+                tbody.innerHTML = "";
+
+                if (!data.logs || data.logs.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7">No door access blocks recorded yet for your users.</td></tr>`;
+                    return;
+                }
+
+                data.logs.forEach(block => {
+                    const formattedDate = new Date(block.accessed_at).toLocaleString();
+                    const statusColor = block.status === "Granted" ? "#7CFC00" : "#ff6b6b";
+                    const row = document.createElement("tr");
+
+                    row.innerHTML = `
+                        <td>#${block.id}</td>
+                        <td><strong>${block.user_name}</strong></td>
+                        <td>${block.phone || "-"}</td>
+                        <td style="color: ${statusColor}; font-weight: bold;">${block.status}</td>
+                        <td>${formattedDate}</td>
+                        <td class="hash-cell" title="${block.previous_hash}">${block.previous_hash.substring(0, 10)}...</td>
+                        <td class="hash-cell" title="${block.current_hash}">${block.current_hash.substring(0, 14)}...</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="7" style="color: #ff6b6b;">Error loading blockchain: ${error.message}</td></tr>`;
+            }
+        }
+
         // Helper: Convert "Solomon Mutethia" -> "solomon.jpg"
         function formatPhotoFilename(fullName) {
             const firstName = fullName.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -127,11 +244,11 @@
         function triggerPhotoUpload(fullName, linkElement) {
             selectedUserName = fullName;
             selectedStatusSpan = linkElement;
-            hiddenPhotoInput.value = ""; // Reset previous selection
+            hiddenPhotoInput.value = "";
             hiddenPhotoInput.click();
         }
 
-        // Send selected photo to backend as "solomon.jpg"
+        // Send selected photo to Cloudinary via backend
         hiddenPhotoInput.addEventListener("change", async function() {
             const file = this.files[0];
             if (!file || !selectedUserName) return;
@@ -152,7 +269,7 @@
                 });
                 const result = await response.json();
 
-                if (response.ok) {
+                                if (response.ok) {
                     selectedStatusSpan.textContent = `Saved (${targetFilename})`;
                     selectedStatusSpan.style.color = "#7CFC00";
                 } else {
@@ -167,24 +284,37 @@
             }
         });
 
-        // 2. Load only the door users belonging to this specific client
+        // 2. Load door users AND check which ones already have photos saved in Cloudinary
         async function loadDoorUsers() {
             try {
-                const response = await fetch(`${BACKEND_URL}/door-users/${currentUser.id}`);
-                const data = await response.json();
+                const [usersRes, photosRes] = await Promise.all([
+                    fetch(`${BACKEND_URL}/door-users/${currentUser.id}`),
+                    fetch(`${BACKEND_URL}/client-photos/${currentUser.id}`)
+                ]);
+
+                const usersData = await usersRes.json();
+                const photosData = await photosRes.json();
+                const savedPhotoUrls = photosData.photos || [];
+
                 const tbody = document.getElementById("membersTableBody");
                 tbody.innerHTML = "";
 
-                data.members.forEach(member => {
+                usersData.members.forEach(member => {
+                    const firstNameSlug = member.name.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+                    const hasSavedPhoto = savedPhotoUrls.some(url => url.toLowerCase().includes(`/${firstNameSlug}`));
+
+                    const linkText = hasSavedPhoto ? "Saved (Update)" : "Upload Photo";
+                    const linkColor = hasSavedPhoto ? "#7CFC00" : "#ffeb3b";
+
                     const row = document.createElement("tr");
                     row.innerHTML = `
                         <td>${member.name}</td>
                         <td>${member.phone}</td>
                         <td>${member.id_number}</td>
-                        <td>${member.registered_at}</td>
+                        <td>${new Date(member.registered_at).toLocaleString()}</td>
                         <td>
-                            <a href="#" class="upload-link" onclick="event.preventDefault(); triggerPhotoUpload('${member.name.replace(/'/g, "\\'")}', this);">
-                                Upload Photo
+                            <a href="#" class="upload-link" style="color: ${linkColor};" onclick="event.preventDefault(); triggerPhotoUpload('${member.name.replace(/'/g, "\\'")}', this);">
+                                ${linkText}
                             </a>
                         </td>
                     `;
