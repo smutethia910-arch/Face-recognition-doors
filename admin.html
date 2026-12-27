@@ -298,7 +298,54 @@
         });
 
         loadClients();
-    </script>
+        // Toggle the 3-dots dropdown for a specific member
+        function toggleMemberMenu(event, memberId) {
+            event.stopPropagation();
+            document.querySelectorAll(".dots-dropdown").forEach(menu => {
+                if (menu.id !== `menu-${memberId}`) {
+                    menu.classList.remove("show");
+                }
+            });
+            const currentMenu = document.getElementById(`menu-${memberId}`);
+            if (currentMenu) {
+                currentMenu.classList.toggle("show");
+            }
+        }
 
+        // Close dropdown when clicking anywhere outside
+        window.addEventListener("click", () => {
+            document.querySelectorAll(".dots-dropdown").forEach(menu => {
+                menu.classList.remove("show");
+            });
+        });
+
+        // Option 2: Open that member's dashboard
+        function openMemberDashboard(memberId, email, name) {
+            localStorage.setItem("client_id", memberId);
+            localStorage.setItem("client_email", email);
+            localStorage.setItem("client_name", name);
+            window.location.href = `dashboard.html?client_id=${encodeURIComponent(memberId)}`;
+        }
+
+        // Option 1: Delete member from backend
+        async function deleteMember(memberId, name) {
+            if (!confirm(`Are you sure you want to delete member "${name}"?`)) return;
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/delete-client/${memberId}`, {
+                    method: "DELETE"
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message || "Member deleted successfully.");
+                    loadClients(); // Refreshes the table immediately without reloading the whole page
+                } else {
+                    alert(data.error || "Failed to delete member.");
+                }
+            } catch (err) {
+                alert("Server error while deleting member.");
+            }
+        }
+    </script>
 </body>
 </html>
