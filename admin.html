@@ -202,22 +202,25 @@
                         <td>
                             <a href="#" class="photo-link" onclick="event.preventDefault(); viewMemberPhotos(${client.id}, '${client.name.replace(/'/g, "\\'")}');">
                                 View Photos
-                         <td>
-                             <div class="action-menu-wrapper">
-                             <button type="button" class="dots-btn" onclick="toggleMemberMenu(event, '${member.id}')">&#8942;</button>
-                             <div id="menu-${member.id}" class="dots-dropdown">
-                                <button type="button" onclick="openMemberDashboard('${member.id}', '${member.email}', '${member.name}')">
-                                   Member Dashboard
-                              </button>
-                               <button type="button" class="delete-opt" onclick="deleteMember('${member.id}', '${member.name}')">
-                                  Delete Member
-                                        </button>
-                                    </div>
-                                 </div>
-                              </td>
-                           </a>
-                        </td>
-                    </tr>`;
+                                             <td>
+                        <a href="#" class="photo-link" onclick="event.preventDefault(); viewMemberPhotos(${client.id}, '${client.name.replace(/'/g, "\\'")}')">
+                            View Photos
+                        </a>
+                    </td>
+                    <td>
+                        <div class="action-menu-wrapper">
+                            <button type="button" class="dots-btn" onclick="toggleMemberMenu(event, '${client.id}')">&#8942;</button>
+                            <div id="menu-${client.id}" class="dots-dropdown">
+                                <button type="button" onclick="openMemberDashboard('${client.id}', '${client.email}', '${client.name.replace(/'/g, "\\'")}')">
+                                    Member Dashboard
+                                </button>
+                                <button type="button" class="delete-opt" onclick="deleteMember('${client.id}', '${client.name.replace(/'/g, "\\'")}')">
+                                    Delete Member
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
                     tbody.innerHTML += row;
                 });
             } catch (error) {
