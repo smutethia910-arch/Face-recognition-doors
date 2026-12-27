@@ -257,12 +257,19 @@
                     return;
                 }
 
-                data.photos.forEach(filename => {
+                    data.photos.forEach(filename => {
+                    const imgSrc = filename.startsWith("http")? filename:`${BACKEND_URL}/authorized_users/${filename}`;
+                        
+                    // Extract clean user name from URL (e.g., ".../solomon.jpg" -> "Solomon")
+                    const baseName = filename.split("/").pop().split(".")[0];
+                    const displayName = baseName.charAt(0).toUpperCase() + baseName.slice(1);
+
                     const card = document.createElement("div");
-                    card.className = "photo-card";
+                    card.style.cssText = "display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 8px; margin: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.3);";
+                    card.onclick = () => openPhotoModal(imgSrc, displayName);
                     card.innerHTML = `
-                        <img src="${BACKEND_URL}/known-photos/${filename}" alt="${filename}">
-                        <p style="margin-top: 6px; font-weight: bold;">${filename}</p>
+                        <img src="${imgSrc}" alt="${displayName}" style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid white;">
+                        <span style="color: white; font-weight: bold; font-size: 15px;">${displayName}</span>
                     `;
                     grid.appendChild(card);
                 });
