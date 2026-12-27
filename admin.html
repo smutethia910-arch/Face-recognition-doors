@@ -202,7 +202,20 @@
                         <td>
                             <a href="#" class="photo-link" onclick="event.preventDefault(); viewMemberPhotos(${client.id}, '${client.name.replace(/'/g, "\\'")}');">
                                 View Photos
-                            </a>
+                         <td>
+                             <div class="action-menu-wrapper">
+                             <button type="button" class="dots-btn" onclick="toggleMemberMenu(event, '${member.id}')">&#8942;</button>
+                             <div id="menu-${member.id}" class="dots-dropdown">
+                                <button type="button" onclick="openMemberDashboard('${member.id}', '${member.email}', '${member.name}')">
+                                   Member Dashboard
+                              </button>
+                               <button type="button" class="delete-opt" onclick="deleteMember('${member.id}', '${member.name}')">
+                                  Delete Member
+                                        </button>
+                                    </div>
+                                 </div>
+                              </td>
+                           </a>
                         </td>
                     </tr>`;
                     tbody.innerHTML += row;
