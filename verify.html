@@ -147,8 +147,16 @@
                         testOtpNotice.textContent = `Test Mode OTP: ${result.otp}`;
                     }
 
+                    if (result.sms_sent) {
                     statusMessage.style.color = "#28a745";
-                    statusMessage.textContent = result.message || "Face recognized! Please enter OTP.";
+                    statusMessage.textContent = result.message || "Face recognized! OTP sent to your phone.";
+                } else {
+                    statusMessage.style.color = "#dc3545";
+                    statusMessage.textContent = result.sms_error
+                        ? `SMS failed to reach provider: ${result.sms_error}`
+                        : "Face recognized, but OTP failed to reach SMS provider.";
+                }
+
                     startCountdown(result.expires_in || 120);
                 } else {
                     statusMessage.style.color = "#dc3545";
