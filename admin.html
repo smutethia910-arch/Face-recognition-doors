@@ -66,6 +66,58 @@
             object-fit: cover;
             border-radius: 4px;
         }
+        .action-menu-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        .dots-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+        .dots-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        .dots-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background-color: #ffffff;
+            min-width: 175px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            z-index: 1000;
+            overflow: hidden;
+            text-align: left;
+        }
+        .dots-dropdown.show {
+            display: block;
+        }
+        .dots-dropdown button {
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            background: none;
+            color: #222;
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            display: block;
+        }
+        .dots-dropdown button:hover {
+             background-color: #f0f0f0;
+        }
+        .dots-dropdown button.delete-opt {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
     </style>
 </head>
 <body>
