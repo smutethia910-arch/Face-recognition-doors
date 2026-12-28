@@ -108,29 +108,31 @@
                 statusMessage.textContent = "Camera Error (" + error.name + "): " + error.message;
             }
         });
+        
+          captureBtn.addEventListener('click', async function() {
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                canvas.getContext('2d').drawImage(videoElement, 0, 0);
 
-        captureBtn.addEventListener('click', async function() {
-            canvas.width = videoElement.videoWidth;
-            canvas.height = videoElement.videoHeight;
-            canvas.getContext('2d').drawImage(videoElement, 0, 0);
+               // Stop the camera immediately after capturing the photo
+                stopCamera();
+                videoElement.style.display = "none";
 
-            const capturedImageBase64 = canvas.toDataURL('image/jpeg');
-            statusMessage.style.color = "#444";
-            statusMessage.textContent = "Comparing photo with known users...";
-            captureBtn.disabled = true;
+                const capturedImageBase64 = canvas.toDataURL('image/jpeg');
+                statusMessage.style.color = "#444";
+                statusMessage.textContent = "Comparing photo with known users...";
+                captureBtn.disabled = true;
 
-            try {
+           try {
                 const response = await fetch(`${BACKEND_URL}/verify-face`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ image: capturedImageBase64 })
-                });
-                const result = await response.json();
-
-                if (result.match) {
-                    stopCamera();
-                    videoElement.style.display = "none";
-                    captureBtn.style.display = "none";
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ image: capturedImageBase64 })
+             });
+            const result = await response.json();
+                      if (result.match) {
+                      captureBtn.style.display = "none";
+                    // ... rest of your match logic ...
 
                     // 1. Display recognized user's name at the top
                     recognizedUserName.textContent = result.user;
