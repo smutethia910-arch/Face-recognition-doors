@@ -46,7 +46,6 @@
         <canvas id="snapshotCanvas" style="display: none;"></canvas>
 
         <div id="alternativeSection">
-            <p id="testOtpNotice"></p>
             <label for="fallbackCode" style="font-size: 14px; font-weight: 600; color: #333;">Enter 6-Digit OTP</label>
             <input type="text" id="fallbackCode" maxlength="6" inputmode="numeric" placeholder="e.g. 482910">
             <p id="otpTimer"></p>
@@ -73,7 +72,6 @@
         const alternativeSection = document.getElementById('alternativeSection');
         const fallbackCodeInput = document.getElementById('fallbackCode');
         const otpTimer = document.getElementById('otpTimer');
-        const testOtpNotice = document.getElementById('testOtpNotice');
         const statusMessage = document.getElementById('statusMessage');
         const resetBtn = document.getElementById('resetBtn');
         const submitCodeBtn = document.getElementById('submitCodeBtn');
@@ -144,10 +142,6 @@
                     alternativeSection.style.display = "block";
                     fallbackCodeInput.value = "";
                     fallbackCodeInput.focus();
-
-                    if (result.otp) {
-                        testOtpNotice.textContent = `Test Mode OTP: ${result.otp}`;
-                    }
 
                     if (result.sms_sent) {
                     statusMessage.style.color = "#28a745";
