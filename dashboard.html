@@ -364,10 +364,12 @@
 
                     const linkText = hasSavedPhoto ? "Saved (Update)" : "Upload Photo";
                     const linkColor = hasSavedPhoto ? "#7CFC00" : "#ffeb3b";
-
                     const row = document.createElement("tr");
+                    if (member.blocked) row.classList.add("blocked-user");
+                    const blockLabel = member.blocked ? "Unblock User" : "Block User";
                     row.innerHTML = `
-                        <td>${member.name}</td>
+                    
+`                       <td>${member.name}</td>
                         <td>${member.phone}</td>
                         <td>${member.id_number}</td>
                         <td>${new Date(member.registered_at).toLocaleString()}</td>
