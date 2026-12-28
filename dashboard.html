@@ -376,6 +376,16 @@
                                 ${linkText}
                             </a>
                         </td>
+                        <td>
+                        <div class="action-menu">
+                            <button type="button" class="dots-btn" onclick="toggleMenu(event, '${member.id}')">&#8942;</button>
+                            <div id="menu-${member.id}" class="dropdown-options">
+                            <button type="button" onclick="toggleBlockUser('${member.id}', ${!member.blocked})">${blockLabel}</button>
+                            <button type="button" onclick="editUser('${member.id}', '${member.name}', '${member.phone}', '${member.id_number}')">Edit User</button>
+                            <button type="button" class="delete-opt" onclick="deleteUser('${member.id}')">Delete User</button>
+                           </div>
+                        </div>
+                     </td>
                     `;
                     tbody.appendChild(row);
                 });
