@@ -341,6 +341,43 @@
             localStorage.setItem("client_name", name);
             window.location.href = `dashboard.html?client_id=${encodeURIComponent(memberId)}`;
         }
+        // Option 3: Edit member in backend
+async function editMember(memberId, currentName, currentPhone, currentEmail) {
+    const newName = prompt("Edit Name:", currentName);
+    if (newName === null) return; // User clicked Cancel
+
+    const newPhone = prompt("Edit Phone:", currentPhone);
+    if (newPhone === null) return;
+
+    const newEmail = prompt("Edit Email:", currentEmail);
+    if (newEmail === null) return;
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/edit-client/${memberId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: newName.trim(),
+                phone: newPhone.trim(),
+                email: newEmail.trim()
+            })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+            alert(data.message || "Member updated successfully.");
+            loadClients(); // Refreshes the table immediately just like deleteMember
+        } else {
+            alert(data.error || "Failed to update member.");
+        }
+    } catch (err) {
+        console.error("Edit error:", err);
+        alert("Server error while updating member.");
+    }
+}
+
 
         // Option 1: Delete member from backend
         async function deleteMember(memberId, name) {
