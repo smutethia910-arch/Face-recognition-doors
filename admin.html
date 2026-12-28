@@ -222,6 +222,9 @@
                                 <button type="button" onclick="openMemberDashboard('${client.id}', '${client.email}', '${client.name.replace(/'/g, "\\'")}')">
                                     Member Dashboard
                                 </button>
+                                <button onclick="editMember('${memberId}', '${client.name}', '${client.phone}', '${client.email}')">
+                                    Edit Member
+                                </button>
                                 <button type="button" class="delete-opt" onclick="deleteMember('${client.id}', '${client.name.replace(/'/g, "\\'")}')">
                                     Delete Member
                                 </button>
