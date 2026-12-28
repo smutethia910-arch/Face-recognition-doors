@@ -218,13 +218,26 @@
     <script>
         const BACKEND_URL = "https://face-blockchain-app.onrender.com";
 
-        // 1. Check if client is logged in
-        const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-        if (!currentUser) {
-            window.location.href = "index.html";
-        } else {
-            document.getElementById("welcomeHeader").textContent = `Welcome, ${currentUser.name}`;
-        }
+            // 1. Check if opened from Admin Panel (?client_id=...) OR logged in directly
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramClientId = urlParams.get("client_id");
+    let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+    if (paramClientId) {
+        // Override currentUser with the selected member from admin.html
+        currentUser = {
+            id: paramClientId,
+            name: localStorage.getItem("client_name") || "Client",
+            email: localStorage.getItem("client_email") || ""
+        };
+    }
+
+    if (!currentUser) {
+        window.location.href = "index.html";
+    } else {
+        document.getElementById("welcomeHeader").textContent = `Welcome, ${currentUser.name}`;
+    }
+
 
         function logout() {
             localStorage.removeItem("currentUser");
