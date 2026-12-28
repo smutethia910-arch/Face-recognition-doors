@@ -443,11 +443,11 @@
                 name: newName.trim(),
                 phone: newPhone.trim(),
                 id_number: newIdNum.trim()
-              })
-           if (res.ok) loadDoorUsers();
-              } catch (err) {
+         });
+            if (res.ok) loadDoorUsers();
+               } catch (err) {
                 console.error("Edit error:", err);
-              }
+          }
           }
 
         // 3. Delete User
