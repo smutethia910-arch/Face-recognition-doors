@@ -395,8 +395,78 @@
                 document.getElementById("formStatus").textContent = "Error details: " + error.message;
             }
         }
+        // Toggle 3-dots dropdown menu
+                function toggleMenu(event, memberId) {
+                event.stopPropagation();
+                document.querySelectorAll(".dropdown-options").forEach(menu => {
+                if (menu.id !== `menu-${memberId}`) menu.classList.remove("show");
+       });
+        document.getElementById(`menu-${memberId}`).classList.toggle("show");
+      }
 
-        // 3. Register a new door user under this client's ID
+      // Close menu when clicking outside
+                window.addEventListener("click", () => {
+                document.querySelectorAll(".dropdown-options").forEach(menu => {
+                menu.classList.remove("show");
+          });
+      });
+
+     // 1. Block / Unblock User
+                async function toggleBlockUser(memberId, shouldBlock) {
+                try {
+                const res = await fetch(`${BACKEND_URL}/members/${memberId}/block`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ blocked: shouldBlock })
+        });
+           if (res.ok) loadDoorUsers();
+         } catch (err) {
+                console.error("Block error:", err);
+         }
+         }
+
+        // 2. Edit User Row
+                async function editUser(memberId, currentName, currentPhone, currentIdNum) {
+                const newName = prompt("Edit Full Name:", currentName);
+                if (newName === null) return;
+
+                const newPhone = prompt("Edit Phone Number:", currentPhone);
+                if (newPhone === null) return;
+
+                const newIdNum = prompt("Edit ID Number:", currentIdNum);
+                if (newIdNum === null) return;
+
+                try {
+                const res = await fetch(`${BACKEND_URL}/members/${memberId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                name: newName.trim(),
+                phone: newPhone.trim(),
+                id_number: newIdNum.trim()
+          })
+          });
+           if (res.ok) loadDoorUsers();
+              } catch (err) {
+                console.error("Edit error:", err);
+              }
+          }
+
+        // 3. Delete User
+                async function deleteUser(memberId) {
+                if (!confirm("Are you sure you want to delete this user?")) return;
+
+                try {
+                const res = await fetch(`${BACKEND_URL}/members/${memberId}`, {
+                method: "DELETE"
+       });
+         if (res.ok) loadDoorUsers();
+                } catch (err) {
+                console.error("Delete error:", err);
+         }
+      }
+        
+     // 3. Register a new door user under this client's ID
         document.getElementById("registerUserForm").addEventListener("submit", async function(e) {
             e.preventDefault();
             const statusMsg = document.getElementById("formStatus");
