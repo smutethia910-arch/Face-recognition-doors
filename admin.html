@@ -235,59 +235,60 @@ function toggleActiveDoors() {
 
 // Fetch door status, populate columns, and update Notifications
 async function checkDoorStatus() {
+    const notifText = document.getElementById("notificationText");
     try {
-        const response = await fetch(`${BACKEND_URL}/doors-status`);
-        const data = await response.json();
+        const [unclaimedRes, registeredRes] = await Promise.all([
+            fetch(`${BACKEND_URL}/api/admin/unclaimed`),
+            fetch(`${BACKEND_URL}/api/admin/doors`)
+        ]);
+
+        const unclaimedData = await unclaimedRes.json();
+        const registeredData = await registeredRes.json();
+
+        const unregistered = Array.isArray(unclaimedData) ? unclaimedData : (unclaimedData.unclaimed || unclaimedData.doors || []);
+        const registered = Array.isArray(registeredData) ? registeredData : (registeredData.doors || registeredData.registered || []);
 
         const unregList = document.getElementById("unregisteredDoorsList");
         const regList = document.getElementById("registeredDoorsList");
-        const notifText = document.getElementById("notificationText");
 
-        document.getElementById("unregCount").innerText = data.unregistered.length;
-        document.getElementById("regCount").innerText = data.registered.length;
+        document.getElementById("unregCount").innerText = unregistered.length;
+        document.getElementById("regCount").innerText = registered.length;
 
-        // 1. Populate Unregistered Doors (First Column)
-        unregList.innerHTML = "";
-        if (data.unregistered.length === 0) {
-            unregList.innerHTML = "<li>All doors are registered.</li>";
-        } else {
-            data.unregistered.forEach(door => {
-                unregList.innerHTML += `
+        // 1. Unregistered Doors (Left Column)
+        unregList.innerHTML = unregistered.length === 0
+            ? "<li>All doors are registered.</li>"
+            : unregistered.map(door => {
+                const mac = door.mac || door;
+                return `
                     <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: space-between; align-items: center;">
-                        <span><strong>${door.door_id}</strong> (Pending)</span>
-                        <button onclick="prefillDoorRegistration('${door.door_id}')" style="padding: 4px 10px; cursor: pointer;">Register</button>
+                        <span><strong>MAC: ${mac}</strong> (Unclaimed)</span>
+                        <button onclick="claimDoorPrompt('${mac}')" style="padding: 4px 10px; cursor: pointer;">Register</button>
                     </li>`;
-            });
-        }
+            }).join("");
 
-        // 2. Populate Registered Doors (Second Column)
-        regList.innerHTML = "";
-        if (data.registered.length === 0) {
-            regList.innerHTML = "<li>No registered doors yet.</li>";
-        } else {
-            data.registered.forEach(door => {
-                regList.innerHTML += `
-                    <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
-                        <strong>${door.door_id}</strong> - ${door.door_name || 'Assigned'}<br>
-                        <small>Owner/Client: ${door.owner_name} | ${door.status}</small>
-                    </li>`;
-            });
-        }
+        // 2. Registered Doors (Right Column)
+        regList.innerHTML = registered.length === 0
+            ? "<li>No registered doors yet.</li>"
+            : registered.map(door => `
+                <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                    <strong>${door.door_number || door.door_name || 'Door'}</strong> - ${door.door_name || ''}<br>
+                    <small>MAC: ${door.mac || 'N/A'} | Owner: ${door.owner_id || 'default_owner'}</small>
+                </li>`).join("");
 
-        // 3. Update Notifications Section Listener
-        if (data.unregistered.length > 0) {
-            const ids = data.unregistered.map(d => d.door_id).join(", ");
-            notifText.innerHTML = `<span style="color: #fde047; font-weight: bold;">Action Needed:</span> ${data.unregistered.length} unregistered door(s) detected (${ids}). Click "Active Doors" above to register.`;
+        // 3. Notifications Listener
+        if (unregistered.length > 0) {
+            const macs = unregistered.map(d => d.mac || d).join(", ");
+            notifText.innerHTML = `<span style="color: #fde047; font-weight: bold;">Action Needed:</span> ${unregistered.length} unregistered door(s) detected (${macs}). Click "Active Doors" above to register.`;
         } else {
             notifText.innerText = "System running normally. All doors registered.";
         }
 
     } catch (error) {
         console.error("Error fetching door status:", error);
-        document.getElementById("notificationText").innerText = "Unable to check door status.";
+        notifText.innerText = "Waking up server... please wait 15 seconds.";
     }
 }
-
+        
 // Helper to scroll to your Add New Client/Owner form when "Register" is clicked
 function prefillDoorRegistration(doorId) {
     const form = document.getElementById("addClientForm");
