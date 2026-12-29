@@ -290,11 +290,12 @@ async function checkDoorStatus() {
         // 2. Registered Doors (Right Column)
         regList.innerHTML = registered.length === 0
             ? "<li>No registered doors yet.</li>"
-            : registered.map(door => `
-                <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
-                    <strong>${door.door_number || door.door_name || 'Door'}</strong> - ${door.door_name || ''}<br>
-                    <small>MAC: ${door.mac || 'N/A'} | Owner: ${door.owner_id || 'default_owner'}</small>
-                </li>`).join("");
+                    : registered.map(door => `
+            <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                <strong>${door.door_name || 'Door ' + door.door_number}</strong>
+                <sub style="color: #cbd5e1; font-size: 0.75em;">(${door.mac || 'N/A'})</sub><br>
+                <small>Door #${door.door_number} | Owner: ${door.owner_id || 'default_owner'}</small>
+            </li>`).join("");
 
         // 3. Notifications Listener
         if (unregistered.length > 0) {
