@@ -267,7 +267,9 @@ async function checkDoorStatus() {
         const registeredData = await registeredRes.json();
 
         const unregistered = Array.isArray(unclaimedData) ? unclaimedData : (unclaimedData.unclaimed || unclaimedData.doors || []);
-        const registered = Array.isArray(registeredData) ? registeredData : (registeredData.doors || registeredData.registered || []);
+        const registered = Array.isArray(registeredData)
+    ? registeredData
+    : Object.entries(registeredData).map(([num, info]) => ({ door_number: num, ...info }));
 
         const unregList = document.getElementById("unregisteredDoorsList");
         const regList = document.getElementById("registeredDoorsList");
@@ -290,9 +292,9 @@ async function checkDoorStatus() {
         // 2. Registered Doors (Right Column)
         regList.innerHTML = registered.length === 0
             ? "<li>No registered doors yet.</li>"
-                    : registered.map(door => `
+            : registered.map(door => `
             <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
-                <strong>${door.door_name || 'Door ' + door.door_number}</strong>
+                <strong>${door.name || 'Door ' + door.door_number}</strong>
                 <sub style="color: #cbd5e1; font-size: 0.75em;">(${door.mac || 'N/A'})</sub><br>
                 <small>Door #${door.door_number} | Owner: ${door.owner_id || 'default_owner'}</small>
             </li>`).join("");
