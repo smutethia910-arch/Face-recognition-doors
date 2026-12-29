@@ -126,21 +126,46 @@
         <h1>Admin Section</h1>
     </header>
 
-    <div class="section">
-        <h2>Active Doors</h2>
-        <p>Main Entrance - Online</p>
-        <p>Office Door 2 - Online</p>
-    </div>
+    <!-- Active Doors Section (Clickable) -->
+<div class="section" onclick="toggleActiveDoors()" style="cursor: pointer;">
+    <h2>Active Doors <small style="font-size: 0.7em;">(Click to view)</small></h2>
+    <p id="doorSummary">Main Entrance - Online | Office Door 2 - Online</p>
 
-    <div class="section">
-        <h2>Security Alert</h2>
-        <p>No unauthorized attempts detected.</p>
-    </div>
+    <!-- Hidden Two-Column Container (Starts with Unregistered Doors) -->
+    <div id="doorsColumnWrapper" onclick="event.stopPropagation()" style="display: none; margin-top: 15px; text-align: left;">
+        <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+            
+            <!-- Column 1: Unregistered Doors (First) -->
+            <div style="flex: 1; min-width: 240px; background: rgba(0, 0, 0, 0.25); padding: 15px; border-radius: 8px; border: 1px solid #f87171;">
+                <h3 style="color: #fca5a5; margin-top: 0;">Unregistered Doors (<span id="unregCount">0</span>)</h3>
+                <ul id="unregisteredDoorsList" style="list-style: none; padding: 0; margin: 0;">
+                    <li>Loading...</li>
+                </ul>
+            </div>
 
-    <div class="section">
-        <h2>Notifications</h2>
-        <p>System running normally.</p>
+            <!-- Column 2: Registered Doors (Second) -->
+            <div style="flex: 1; min-width: 240px; background: rgba(0, 0, 0, 0.25); padding: 15px; border-radius: 8px; border: 1px solid #4ade80;">
+                <h3 style="color: #86efac; margin-top: 0;">Registered Doors (<span id="regCount">0</span>)</h3>
+                <ul id="registeredDoorsList" style="list-style: none; padding: 0; margin: 0;">
+                    <li>Loading...</li>
+                </ul>
+            </div>
+
+        </div>
     </div>
+</div>
+
+<!-- Security Alert Section -->
+<div class="section">
+    <h2>Security Alert</h2>
+    <p>No unauthorized attempts detected.</p>
+</div>
+
+<!-- Notifications Section (Listens for Unregistered Doors) -->
+<div class="section" id="notificationsSection">
+    <h2>Notifications</h2>
+    <p id="notificationText">Checking door status...</p>
+</div>
 
     <div class="section">
         <h2>Add New Client</h2>
@@ -196,8 +221,92 @@
  
     <script>
         const BACKEND_URL = "https://face-blockchain-app.onrender.com";
+        
+        // Toggle visibility when Active Doors card is clicked
+function toggleActiveDoors() {
+    const wrapper = document.getElementById("doorsColumnWrapper");
+    if (wrapper.style.display === "none") {
+        wrapper.style.display = "block";
+        checkDoorStatus(); // Refresh data on open
+    } else {
+        wrapper.style.display = "none";
+    }
+}
 
-        // Load registered clients when page opens
+// Fetch door status, populate columns, and update Notifications
+async function checkDoorStatus() {
+    try {
+        const response = await fetch(`${BACKEND_URL}/doors-status`);
+        const data = await response.json();
+
+        const unregList = document.getElementById("unregisteredDoorsList");
+        const regList = document.getElementById("registeredDoorsList");
+        const notifText = document.getElementById("notificationText");
+
+        document.getElementById("unregCount").innerText = data.unregistered.length;
+        document.getElementById("regCount").innerText = data.registered.length;
+
+        // 1. Populate Unregistered Doors (First Column)
+        unregList.innerHTML = "";
+        if (data.unregistered.length === 0) {
+            unregList.innerHTML = "<li>All doors are registered.</li>";
+        } else {
+            data.unregistered.forEach(door => {
+                unregList.innerHTML += `
+                    <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: space-between; align-items: center;">
+                        <span><strong>${door.door_id}</strong> (Pending)</span>
+                        <button onclick="prefillDoorRegistration('${door.door_id}')" style="padding: 4px 10px; cursor: pointer;">Register</button>
+                    </li>`;
+            });
+        }
+
+        // 2. Populate Registered Doors (Second Column)
+        regList.innerHTML = "";
+        if (data.registered.length === 0) {
+            regList.innerHTML = "<li>No registered doors yet.</li>";
+        } else {
+            data.registered.forEach(door => {
+                regList.innerHTML += `
+                    <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                        <strong>${door.door_id}</strong> - ${door.door_name || 'Assigned'}<br>
+                        <small>Owner/Client: ${door.owner_name} | ${door.status}</small>
+                    </li>`;
+            });
+        }
+
+        // 3. Update Notifications Section Listener
+        if (data.unregistered.length > 0) {
+            const ids = data.unregistered.map(d => d.door_id).join(", ");
+            notifText.innerHTML = `<span style="color: #fde047; font-weight: bold;">Action Needed:</span> ${data.unregistered.length} unregistered door(s) detected (${ids}). Click "Active Doors" above to register.`;
+        } else {
+            notifText.innerText = "System running normally. All doors registered.";
+        }
+
+    } catch (error) {
+        console.error("Error fetching door status:", error);
+        document.getElementById("notificationText").innerText = "Unable to check door status.";
+    }
+}
+
+// Helper to scroll to your Add New Client/Owner form when "Register" is clicked
+function prefillDoorRegistration(doorId) {
+    const form = document.getElementById("addClientForm");
+    if (form) {
+        form.scrollIntoView({ behavior: "smooth" });
+        // If you have a door_id input inside addClientForm, populate it:
+        const doorInput = document.getElementById("doorIdInput");
+        if (doorInput) doorInput.value = doorId;
+    }
+}
+
+// Run immediately on page load and poll every 15 seconds for new unregistered doors
+window.addEventListener("DOMContentLoaded", () => {
+    loadClients();
+    checkDoorStatus();
+    setInterval(checkDoorStatus, 15000);
+});
+
+ // Load registered clients when page opens
         async function loadClients() {
             const statusMsg = document.getElementById("statusMessage");
             try {
