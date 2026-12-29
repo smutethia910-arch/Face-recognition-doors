@@ -321,6 +321,22 @@ function prefillDoorRegistration(doorId) {
         if (doorInput) doorInput.value = doorId;
     }
 }
+        async function claimDoorPrompt(mac) {
+    const doorName = prompt(`Enter Door Name for ${mac} (e.g., Chemistry Lab):`);
+    if (!doorName || !doorName.trim()) return;
+
+    const doorNum = parseInt(prompt(`Enter numeric Door Number (e.g., 1, 2):`), 10);
+    if (isNaN(doorNum)) return alert("Door Number must be a number (e.g., 1).");
+
+    const res = await fetch(`${BACKEND_URL}/api/admin/claim_door`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mac, door_number: doorNum, door_name: doorName.trim(), owner_id: "default_owner" })
+    });
+
+    const data = await res.json();
+    res.ok ? checkDoorStatus() : alert("Failed: " + (data.error || JSON.stringify(data)));
+}
 
 // Run immediately on page load and poll every 15 seconds for new unregistered doors
 window.addEventListener("DOMContentLoaded", () => {
