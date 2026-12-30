@@ -5,42 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>10 Smart Doors 3D Simulation</title>
   <style>
-    body { margin: 0; overflow: hidden; font-family: sans-serif; background: #141824; }
-    #hud {
-      position: absolute; top: 15px; left: 15px; color: #fff;
-      background: rgba(15, 23, 42, 0.85); padding: 12px 16px; border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.35); font-size: 13px; line-height: 1.5;
-      max-width: 440px; z-index: 10;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc; font-family: sans-serif; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 20px;
     }
-    #status-badge {
-      display: inline-block; margin-top: 6px; padding: 3px 8px;
-      border-radius: 4px; font-weight: bold; font-size: 12px;
-      background: #334155; color: #94a3b8;
+    header {
+      width: 100%; max-width: 1100px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+      background: rgba(15, 23, 42, 0.85); padding: 14px 20px;
+      border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 24px;
     }
-    #status-badge.connected { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-    #back-link {
-      display: inline-block; margin-top: 8px; color: #38bdf8;
-      text-decoration: none; font-weight: bold;
+    .controls-hint { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+    .badge {
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold;
+      background: #334155; color: #cbd5e1;
     }
-    #back-link:hover { text-decoration: underline; }
+    .badge.connected { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    a.back-btn { color: #38bdf8; text-decoration: none; font-weight: bold; font-size: 14px; }
+
+    /* 3D Floor Grid */
+    .building-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px 22px;
+      width: 100%; max-width: 1100px; perspective: 1200px;
+    }
+    @media (max-width: 900px) { .building-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .room-unit {
+      display: flex; flex-direction: column; align-items: center;
+      background: rgba(30, 41, 59, 0.6); padding: 14px 10px 18px;
+      border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .signboard {
+      width: 100%; text-align: center; background: #0f172a;
+      border: 2px solid #38bdf8; border-radius: 6px; padding: 6px 4px;
+      margin-bottom: 10px;
+    }
+    .signboard .door-num { font-size: 10px; color: #94a3b8; font-weight: bold; }
+    .signboard .room-name { font-size: 12px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
+
+    .led {
+      width: 12px; height: 12px; border-radius: 50%; margin-bottom: 10px;
+      background: #ef4444; box-shadow: 0 0 10px #ef4444; transition: all 0.3s;
+    }
+    .room-unit.open .led { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
+
+    /* 3D Door Frame & Swinging Leaf */
+    .door-frame {
+      width: 96px; height: 165px; background: #090d16;
+      border: 6px solid #64748b; border-bottom: none;
+      position: relative; perspective: 700px; cursor: pointer;
+    }
+    .door-leaf {
+      width: 100%; height: 100%;
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative; box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35);
+    }
+    .door-leaf::after {
+      content: ""; position: absolute; right: 8px; top: 50%;
+      width: 7px; height: 18px; background: #e2e8f0; border-radius: 3px;
+      transform: translateY(-50%);
+    }
+    .room-unit.open .door-leaf { transform: rotateY(-72deg); }
+    .status-text { margin-top: 8px; font-size: 11px; font-weight: bold; color: #f87171; }
+    .room-unit.open .status-text { color: #4ade80; }
   </style>
-  <script src="https://cloudflare.com"></script>
 </head>
 <body>
-  <div id="hud">
-    <strong>Smart Access 3D Building View</strong><br />
-    Keys <b>1–9</b> &amp; <b>0</b> (Door 10) manually test rooms | Drag to rotate, scroll to zoom:<br />
-    1: Chemistry | 2: Physics | 3: Biology | 4: Computer | 5: Agriculture<br />
-    6: Home Science | 7: Conference | 8: Staff | 9: Science Dept | 0: Humanities Dept<br />
-    <div id="status-badge">Backend: Connecting...</div><br />
-    <a id="back-link" href="dashboard.html">&larr; Back to Dashboard</a>
-  </div>
+  <header>
+    <div>
+      <strong>Smart Access 3D Building View (10 Rooms)</strong>
+      <div class="controls-hint">Click any door or press keys <b>1–9</b> &amp; <b>0</b> (Door 10) to test opening</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <span id="status-badge" class="badge">Manual Test Mode</span>
+      <a class="back-btn" href="dashboard.html">&larr; Dashboard</a>
+    </div>
+  </header>
+
+  <div class="building-grid" id="grid"></div>
 
   <script>
-    // REPLACE THIS WITH YOUR EXACT RENDER BACKEND URL (no trailing slash)
-    const BACKEND_URL = "https://onrender.com";
+    // Optional: Paste your Render URL later when connecting live OTP verification
+    const BACKEND_URL = "";
 
-    // 1. Room Configuration (Mapped to Door IDs 1–10)
     const ROOM_CONFIG = [
       { id: 1,  name: "Chemistry Lab" },
       { id: 2,  name: "Physics Lab" },
@@ -54,220 +106,68 @@
       { id: 10, name: "Humanities Department" }
     ];
 
-    // 2. Scene, Camera, Renderer
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x141824);
+    const grid = document.getElementById("grid");
+    const doorElements = {};
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-    let camAngle = 0;
-    let camRadius = 15;
-    let camHeight = 8.5;
+    ROOM_CONFIG.forEach((room) => {
+      const unit = document.createElement("div");
+      unit.className = "room-unit";
+      unit.innerHTML = `
+        <div class="signboard">
+          <div class="door-num">DOOR ${room.id}</div>
+          <div class="room-name">${room.name.toUpperCase()}</div>
+        </div>
+        <div class="led"></div>
+        <div class="door-frame" title="Click to toggle ${room.name}">
+          <div class="door-leaf"></div>
+        </div>
+        <div class="status-text">LOCKED</div>
+      `;
 
-    function updateCameraPosition() {
-      camera.position.x = Math.sin(camAngle) * camRadius;
-      camera.position.z = Math.cos(camAngle) * camRadius;
-      camera.position.y = camHeight;
-      camera.lookAt(0, 1.2, 0);
-    }
-    updateCameraPosition();
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
-
-    // Built-in Mouse Drag to Rotate & Scroll to Zoom (zero extra libraries needed)
-    let isDragging = false;
-    let prevMouseX = 0;
-    let prevMouseY = 0;
-
-    renderer.domElement.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
-    });
-    window.addEventListener('mouseup', () => { isDragging = false; });
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      camAngle -= (e.clientX - prevMouseX) * 0.008;
-      camHeight = Math.max(2, Math.min(20, camHeight + (e.clientY - prevMouseY) * 0.05));
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
-      updateCameraPosition();
-    });
-    renderer.domElement.addEventListener('wheel', (e) => {
-      camRadius = Math.max(6, Math.min(28, camRadius + e.deltaY * 0.01));
-      updateCameraPosition();
-    });
-
-    // 3. Lighting & Floor
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
-    dirLight.position.set(5, 12, 8);
-    scene.add(dirLight);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 13),
-      new THREE.MeshStandardMaterial({ color: 0x252b3b })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
-
-    // Helper to draw crisp Room Name plaques
-    function createRoomLabelTexture(roomId, roomName) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 110;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 512, 110);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(3, 3, 506, 104);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('DOOR ' + roomId, 256, 28);
-
-      ctx.fillStyle = '#f8fafc';
-      const fontSize = roomName.length > 16 ? 32 : 38;
-      ctx.font = 'bold ' + fontSize + 'px sans-serif';
-      ctx.fillText(roomName.toUpperCase(), 256, 72);
-
-      return new THREE.CanvasTexture(canvas);
-    }
-
-    // 4. Build the 10 Named Doors (2 rows of 5)
-    window.doors = {};
-
-    ROOM_CONFIG.forEach((room, index) => {
-      const col = index % 5;
-      const row = Math.floor(index / 5);
-
-      const posX = (col - 2) * 3.4;
-      const posZ = (row - 0.5) * 5.0;
-
-      const doorUnit = new THREE.Group();
-      doorUnit.position.set(posX, 0, posZ);
-
-      // Door Frame
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x64748b });
-      const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.2), frameMat);
-      leftPost.position.set(-0.56, 1.1, 0);
-      const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.2), frameMat);
-      rightPost.position.set(0.56, 1.1, 0);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.15, 0.2), frameMat);
-      topBar.position.set(0, 2.25, 0);
-      doorUnit.add(leftPost, rightPost, topBar);
-
-      // Status LED (Red = Locked, Green = Unlocked)
-      const ledMat = new THREE.MeshStandardMaterial({
-        color: 0xff2e2e,
-        emissive: 0xff0000,
-        emissiveIntensity: 0.6
+      unit.querySelector(".door-frame").addEventListener("click", () => {
+        const isCurrentlyOpen = unit.classList.contains("open");
+        window.setDoorState(room.id, !isCurrentlyOpen);
       });
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), ledMat);
-      led.position.set(0, 2.45, 0.08);
-      doorUnit.add(led);
 
-      // Room Name Signboard above the LED
-      const label = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.2, 0.48),
-        new THREE.MeshBasicMaterial({ map: createRoomLabelTexture(room.id, room.name) })
-      );
-      label.position.set(0, 2.85, 0);
-      doorUnit.add(label);
-
-      // Hinge Pivot on the left edge
-      const hinge = new THREE.Group();
-      hinge.position.set(-0.5, 1.05, 0);
-
-      const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(1.0, 2.1, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7 })
-      );
-      panel.position.set(0.5, 0, 0);
-      hinge.add(panel);
-      doorUnit.add(hinge);
-
-      scene.add(doorUnit);
-
-      window.doors[room.id] = {
-        id: room.id,
-        name: room.name,
-        hinge: hinge,
-        ledMat: ledMat,
-        isOpen: false
-      };
+      grid.appendChild(unit);
+      doorElements[room.id] = unit;
     });
 
-    // Helper function called by keyboard tests AND live backend updates
     window.setDoorState = function(doorId, open) {
-      const door = window.doors[doorId];
-      if (!door) return;
-      door.isOpen = open;
-      door.ledMat.color.setHex(open ? 0x22c55e : 0xff2e2e);
-      door.ledMat.emissive.setHex(open ? 0x16a34a : 0xff0000);
+      const unit = doorElements[doorId];
+      if (!unit) return;
+      unit.classList.toggle("open", open);
+      unit.querySelector(".status-text").textContent = open ? "UNLOCKED" : "LOCKED";
     };
 
-    // 5. Keyboard test controls (Keys 1-9 and 0 for Door 10)
-    window.addEventListener('keydown', (e) => {
-      if (e.key >= '1' && e.key <= '9') {
+    // Keyboard shortcuts: 1-9 and 0 for Door 10
+    window.addEventListener("keydown", (e) => {
+      if (e.key >= "1" && e.key <= "9") {
         const id = parseInt(e.key, 10);
-        window.setDoorState(id, !window.doors[id].isOpen);
-      } else if (e.key === '0') {
-        window.setDoorState(10, !window.doors[10].isOpen);
+        window.setDoorState(id, !doorElements[id].classList.contains("open"));
+      } else if (e.key === "0") {
+        window.setDoorState(10, !doorElements[10].classList.contains("open"));
       }
     });
 
-    // 6. Live Sync with Render Backend
-    const statusBadge = document.getElementById('status-badge');
-
-    async function syncDoorsWithBackend() {
-      if (BACKEND_URL.indexOf("YOUR-RENDER-APP") !== -1) {
-        statusBadge.textContent = "Backend: Set BACKEND_URL (Manual keyboard test active)";
-        return;
-      }
-
-      try {
-        const response = await fetch(BACKEND_URL + "/api/doors-status");
-        if (!response.ok) throw new Error("Server error");
-        const states = await response.json();
-
-        statusBadge.textContent = "Backend: Connected (Live OTP Sync)";
-        statusBadge.classList.add("connected");
-
-        for (let id = 1; id <= 10; id++) {
-          const isOpen = (states[id] === "OPEN" || states[String(id)] === "OPEN");
-          window.setDoorState(id, isOpen);
+    // Live sync with your Render backend once BACKEND_URL is set
+    const badge = document.getElementById("status-badge");
+    if (BACKEND_URL) {
+      setInterval(async () => {
+        try {
+          const res = await fetch(BACKEND_URL + "/api/doors-status");
+          const states = await res.json();
+          badge.textContent = "Backend: Live OTP Sync";
+          badge.classList.add("connected");
+          for (let id = 1; id <= 10; id++) {
+            window.setDoorState(id, states[id] === "OPEN" || states[String(id)] === "OPEN");
+          }
+        } catch (err) {
+          badge.textContent = "Backend: Waiting...";
+          badge.classList.remove("connected");
         }
-      } catch (err) {
-        statusBadge.textContent = "Backend: Offline / Waiting for /api/doors-status";
-        statusBadge.classList.remove("connected");
-      }
+      }, 1000);
     }
-
-    setInterval(syncDoorsWithBackend, 1000);
-
-    // 7. Smooth Animation Loop
-    function animate() {
-      requestAnimationFrame(animate);
-      Object.values(window.doors).forEach((door) => {
-        const targetAngle = door.isOpen ? Math.PI / 2 : 0;
-        door.hinge.rotation.y += (targetAngle - door.hinge.rotation.y) * 0.12;
-      });
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
   </script>
 </body>
 </html>
