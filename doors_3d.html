@@ -24,6 +24,7 @@
     }
     #back-link:hover { text-decoration: underline; }
   </style>
+  <script src="https://cloudflare.com"></script>
 </head>
 <body>
   <div id="hud">
@@ -35,26 +36,11 @@
     <a id="back-link" href="dashboard.html">&larr; Back to Dashboard</a>
   </div>
 
-      <script type="importmap">
-    {
-      "imports": {
-        "three": "https://esm.sh",
-        "three/addons/": "https://esm.sh"
-      }
-    }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    // =========================================================================
+  <script>
     // REPLACE THIS WITH YOUR EXACT RENDER BACKEND URL (no trailing slash)
-    // Example: "https://onrender.com"
-    const BACKEND_URL = "https://face-blockchain-app.onrender.com";
-    // =========================================================================
+    const BACKEND_URL = "https://onrender.com";
 
-    // 1. Room Configuration (Mapped to Door IDs 1–10 in your database & ESP32s)
+    // 1. Room Configuration (Mapped to Door IDs 1–10)
     const ROOM_CONFIG = [
       { id: 1,  name: "Chemistry Lab" },
       { id: 2,  name: "Physics Lab" },
@@ -73,22 +59,52 @@
     scene.background = new THREE.Color(0x141824);
 
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 8.5, 14);
+    let camAngle = 0;
+    let camRadius = 15;
+    let camHeight = 8.5;
+
+    function updateCameraPosition() {
+      camera.position.x = Math.sin(camAngle) * camRadius;
+      camera.position.z = Math.cos(camAngle) * camRadius;
+      camera.position.y = camHeight;
+      camera.lookAt(0, 1.2, 0);
+    }
+    updateCameraPosition();
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.2, 0);
-    controls.update();
+    // Built-in Mouse Drag to Rotate & Scroll to Zoom (zero extra libraries needed)
+    let isDragging = false;
+    let prevMouseX = 0;
+    let prevMouseY = 0;
+
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      camAngle -= (e.clientX - prevMouseX) * 0.008;
+      camHeight = Math.max(2, Math.min(20, camHeight + (e.clientY - prevMouseY) * 0.05));
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+      updateCameraPosition();
+    });
+    renderer.domElement.addEventListener('wheel', (e) => {
+      camRadius = Math.max(6, Math.min(28, camRadius + e.deltaY * 0.01));
+      updateCameraPosition();
+    });
 
     // 3. Lighting & Floor
-    const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
     dirLight.position.set(5, 12, 8);
     scene.add(dirLight);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(20, 13),
@@ -114,16 +130,14 @@
       ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`DOOR ${roomId}`, 256, 28);
+      ctx.fillText('DOOR ' + roomId, 256, 28);
 
       ctx.fillStyle = '#f8fafc';
       const fontSize = roomName.length > 16 ? 32 : 38;
-      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.font = 'bold ' + fontSize + 'px sans-serif';
       ctx.fillText(roomName.toUpperCase(), 256, 72);
 
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return texture;
+      return new THREE.CanvasTexture(canvas);
     }
 
     // 4. Build the 10 Named Doors (2 rows of 5)
@@ -184,8 +198,8 @@
       window.doors[room.id] = {
         id: room.id,
         name: room.name,
-        hinge,
-        ledMat,
+        hinge: hinge,
+        ledMat: ledMat,
         isOpen: false
       };
     });
@@ -209,17 +223,17 @@
       }
     });
 
-    // 6. Live Sync with Render Backend (checks every 1 second)
+    // 6. Live Sync with Render Backend
     const statusBadge = document.getElementById('status-badge');
 
     async function syncDoorsWithBackend() {
-      if (BACKEND_URL.includes("YOUR-RENDER-APP")) {
+      if (BACKEND_URL.indexOf("YOUR-RENDER-APP") !== -1) {
         statusBadge.textContent = "Backend: Set BACKEND_URL (Manual keyboard test active)";
         return;
       }
 
       try {
-        const response = await fetch(`${BACKEND_URL}/api/doors-status`);
+        const response = await fetch(BACKEND_URL + "/api/doors-status");
         if (!response.ok) throw new Error("Server error");
         const states = await response.json();
 
