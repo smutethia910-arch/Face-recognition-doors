@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10 Smart Doors 3D Simulation</title>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: sans-serif; background: #141824; }
+    #hud {
+      position: absolute; top: 15px; left: 15px; color: #fff;
+      background: rgba(15, 23, 42, 0.85); padding: 12px 16px; border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.35); font-size: 13px; line-height: 1.5;
+      max-width: 440px; z-index: 10;
+    }
+    #status-badge {
+      display: inline-block; margin-top: 6px; padding: 3px 8px;
+      border-radius: 4px; font-weight: bold; font-size: 12px;
+      background: #334155; color: #94a3b8;
+    }
+    #status-badge.connected { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    #back-link {
+      display: inline-block; margin-top: 8px; color: #38bdf8;
+      text-decoration: none; font-weight: bold;
+    }
+    #back-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <strong>Smart Access 3D Building View</strong><br />
+    Keys <b>1–9</b> &amp; <b>0</b> (Door 10) manually test rooms | Drag to rotate, scroll to zoom:<br />
+    1: Chemistry | 2: Physics | 3: Biology | 4: Computer | 5: Agriculture<br />
+    6: Home Science | 7: Conference | 8: Staff | 9: Science Dept | 0: Humanities Dept<br />
+    <div id="status-badge">Backend: Connecting...</div><br />
+    <a id="back-link" href="dashboard.html">&larr; Back to Dashboard</a>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com",
+        "three/addons/": "https://unpkg.com"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // REPLACE THIS WITH YOUR EXACT RENDER BACKEND URL (no trailing slash)
+    // Example: "https://onrender.com"
+    const BACKEND_URL = "https://face-blockchain-app.onrender.com";
+    // =========================================================================
+
+    // 1. Room Configuration (Mapped to Door IDs 1–10 in your database & ESP32s)
+    const ROOM_CONFIG = [
+      { id: 1,  name: "Chemistry Lab" },
+      { id: 2,  name: "Physics Lab" },
+      { id: 3,  name: "Biology Lab" },
+      { id: 4,  name: "Computer Lab" },
+      { id: 5,  name: "Agriculture Lab" },
+      { id: 6,  name: "Home Science Lab" },
+      { id: 7,  name: "Conference Hall" },
+      { id: 8,  name: "Staff Office" },
+      { id: 9,  name: "Science Department" },
+      { id: 10, name: "Humanities Department" }
+    ];
+
+    // 2. Scene, Camera, Renderer
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x141824);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 8.5, 14);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.2, 0);
+    controls.update();
+
+    // 3. Lighting & Floor
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+    dirLight.position.set(5, 12, 8);
+    scene.add(dirLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 13),
+      new THREE.MeshStandardMaterial({ color: 0x252b3b })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Helper to draw crisp Room Name plaques
+    function createRoomLabelTexture(roomId, roomName) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 110;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 512, 110);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 506, 104);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`DOOR ${roomId}`, 256, 28);
+
+      ctx.fillStyle = '#f8fafc';
+      const fontSize = roomName.length > 16 ? 32 : 38;
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.fillText(roomName.toUpperCase(), 256, 72);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return texture;
+    }
+
+    // 4. Build the 10 Named Doors (2 rows of 5)
+    window.doors = {};
+
+    ROOM_CONFIG.forEach((room, index) => {
+      const col = index % 5;
+      const row = Math.floor(index / 5);
+
+      const posX = (col - 2) * 3.4;
+      const posZ = (row - 0.5) * 5.0;
+
+      const doorUnit = new THREE.Group();
+      doorUnit.position.set(posX, 0, posZ);
+
+      // Door Frame
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x64748b });
+      const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.2), frameMat);
+      leftPost.position.set(-0.56, 1.1, 0);
+      const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.2), frameMat);
+      rightPost.position.set(0.56, 1.1, 0);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.15, 0.2), frameMat);
+      topBar.position.set(0, 2.25, 0);
+      doorUnit.add(leftPost, rightPost, topBar);
+
+      // Status LED (Red = Locked, Green = Unlocked)
+      const ledMat = new THREE.MeshStandardMaterial({
+        color: 0xff2e2e,
+        emissive: 0xff0000,
+        emissiveIntensity: 0.6
+      });
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), ledMat);
+      led.position.set(0, 2.45, 0.08);
+      doorUnit.add(led);
+
+      // Room Name Signboard above the LED
+      const label = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 0.48),
+        new THREE.MeshBasicMaterial({ map: createRoomLabelTexture(room.id, room.name) })
+      );
+      label.position.set(0, 2.85, 0);
+      doorUnit.add(label);
+
+      // Hinge Pivot on the left edge
+      const hinge = new THREE.Group();
+      hinge.position.set(-0.5, 1.05, 0);
+
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(1.0, 2.1, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+      );
+      panel.position.set(0.5, 0, 0);
+      hinge.add(panel);
+      doorUnit.add(hinge);
+
+      scene.add(doorUnit);
+
+      window.doors[room.id] = {
+        id: room.id,
+        name: room.name,
+        hinge,
+        ledMat,
+        isOpen: false
+      };
+    });
+
+    // Helper function called by keyboard tests AND live backend updates
+    window.setDoorState = function(doorId, open) {
+      const door = window.doors[doorId];
+      if (!door) return;
+      door.isOpen = open;
+      door.ledMat.color.setHex(open ? 0x22c55e : 0xff2e2e);
+      door.ledMat.emissive.setHex(open ? 0x16a34a : 0xff0000);
+    };
+
+    // 5. Keyboard test controls (Keys 1-9 and 0 for Door 10)
+    window.addEventListener('keydown', (e) => {
+      if (e.key >= '1' && e.key <= '9') {
+        const id = parseInt(e.key, 10);
+        window.setDoorState(id, !window.doors[id].isOpen);
+      } else if (e.key === '0') {
+        window.setDoorState(10, !window.doors[10].isOpen);
+      }
+    });
+
+    // 6. Live Sync with Render Backend (checks every 1 second)
+    const statusBadge = document.getElementById('status-badge');
+
+    async function syncDoorsWithBackend() {
+      if (BACKEND_URL.includes("YOUR-RENDER-APP")) {
+        statusBadge.textContent = "Backend: Set BACKEND_URL (Manual keyboard test active)";
+        return;
+      }
+
+      try {
+        const response = await fetch(`${BACKEND_URL}/api/doors-status`);
+        if (!response.ok) throw new Error("Server error");
+        const states = await response.json();
+
+        statusBadge.textContent = "Backend: Connected (Live OTP Sync)";
+        statusBadge.classList.add("connected");
+
+        for (let id = 1; id <= 10; id++) {
+          const isOpen = (states[id] === "OPEN" || states[String(id)] === "OPEN");
+          window.setDoorState(id, isOpen);
+        }
+      } catch (err) {
+        statusBadge.textContent = "Backend: Offline / Waiting for /api/doors-status";
+        statusBadge.classList.remove("connected");
+      }
+    }
+
+    setInterval(syncDoorsWithBackend, 1000);
+
+    // 7. Smooth Animation Loop
+    function animate() {
+      requestAnimationFrame(animate);
+      Object.values(window.doors).forEach((door) => {
+        const targetAngle = door.isOpen ? Math.PI / 2 : 0;
+        door.hinge.rotation.y += (targetAngle - door.hinge.rotation.y) * 0.12;
+      });
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
