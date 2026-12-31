@@ -266,10 +266,8 @@ async function checkDoorStatus() {
         const unclaimedData = await unclaimedRes.json();
         const registeredData = await registeredRes.json();
 
-        const unregistered = Array.isArray(unclaimedData) ? unclaimedData : (unclaimedData.unclaimed || unclaimedData.doors || []);
-        const registered = Array.isArray(registeredData)
-    ? registeredData
-    : Object.entries(registeredData).map(([num, info]) => ({ door_number: num, ...info }));
+        const unregistered = Array.isArray(unclaimedData) ? unclaimedData : (unclaimedData.unclaimed || []);
+        const registered = Array.isArray(registeredData) ? registeredData : (registeredData.doors || []);
 
         const unregList = document.getElementById("unregisteredDoorsList");
         const regList = document.getElementById("registeredDoorsList");
