@@ -386,7 +386,7 @@ window.addEventListener("DOMContentLoaded", () => {
                                   <div class="action-menu-wrapper">
                                         <button type="button" class="dots-btn" onclick="toggleMemberMenu(event, '${client.id}')">&#8942;</button>
                                         <div id="menu-${client.id}" class="dots-dropdown">
-                                            <button type="button" onclick="openAssignDoorModal(${client.id}, '${client.name.replace(/'/g, "\\'")}')">
+                                           <button type="button" onclick="openAssignDoorModal(${client.id}, '${client.name.replace(/'/g, "\\'")}', '${(client.door_names || '').replace(/'/g, "\\'")}')">
                                                 Assign Door
                                             </button>
                                             <button type="button" onclick="openMemberDashboard('${client.id}', '${client.email}', '${client.name.replace(/'/g, "\\'")}')">
