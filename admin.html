@@ -377,12 +377,13 @@ window.addEventListener("DOMContentLoaded", () => {
                                         ${client.door_count || 0}
                                     </a>
                                 </td>
-                             <td>
+                                <td>
                                      <a href="#" class="photo-link" onclick="event.preventDefault(); viewMemberPhotos(${client.id}, '${client.name.replace(/'/g, "\\'")}');">
                                         View Photos
                                     </a>
-                                </td>
-                                    <div class="action-menu-wrapper">
+                              </td>
+                          <td>
+                                  <div class="action-menu-wrapper">
                                         <button type="button" class="dots-btn" onclick="toggleMemberMenu(event, '${client.id}')">&#8942;</button>
                                         <div id="menu-${client.id}" class="dots-dropdown">
                                             <button type="button" onclick="openAssignDoorModal(${client.id}, '${client.name.replace(/'/g, "\\'")}')">
@@ -523,7 +524,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
             try {
                 const res = await fetch(`${BACKEND_URL}/api/admin/doors`);
-                const doors = await res.json();
+                const rawData = await res.json();
+                const doors = Array.isArray(rawData) ? rawData : (rawData.doors || []);
 
                 // Filter out doors already assigned to a member
                 const available = doors.filter(d => !d.owner_id || d.owner_id === "Unassigned" || d.owner_id === "default_owner");
