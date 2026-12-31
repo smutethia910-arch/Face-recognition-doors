@@ -546,8 +546,14 @@ window.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // Assign selected door -> disappears from list & increments member's Registered Doors count
+                // Assign selected door -> shows "Assigning door to (user)..." -> updates count & removes door from list
         async function selectDoorForMember(clientId, clientName, doorId) {
+            const listDiv = document.getElementById("availableDoorsList");
+            const originalHTML = listDiv.innerHTML;
+
+            // Show immediate feedback while saving to backend
+            listDiv.innerHTML = `<p style="color:#38bdf8; text-align:center; padding:16px; font-weight:bold;">Assigning door to ${clientName}...</p>`;
+
             try {
                 const res = await fetch(`${BACKEND_URL}/api/admin/assign_user_doors`, {
                     method: "POST",
@@ -556,14 +562,17 @@ window.addEventListener("DOMContentLoaded", () => {
                 });
 
                 if (res.ok) {
-                    await loadClients();       // Increments the count (1, 2, 3...) in Registered Doors column
+                    await loadClients();       // Updates the count (1, 2, 3...) in Registered Doors column
                     await checkDoorStatus();   // Updates Registered Doors list owner
-                    openAssignDoorModal(clientId, clientName); // Removes the clicked door from the popup list
+                    openAssignDoorModal(clientId, clientName); // Reloads remaining unassigned doors
                 } else {
-                    alert("Failed to assign door.");
+                    const err = await res.json();
+                    alert("Failed to assign door: " + (err.error || "Server error"));
+                    listDiv.innerHTML = originalHTML;
                 }
             } catch (e) {
                 alert("Server error while assigning door.");
+                listDiv.innerHTML = originalHTML;
             }
         }
 
