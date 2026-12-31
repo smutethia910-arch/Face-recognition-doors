@@ -363,6 +363,7 @@ window.addEventListener("DOMContentLoaded", () => {
                         <td>${client.phone || "N/A"}</td>
                         <td>${client.email}</td>
                         <td>${client.user_count || 0}</td>
+                        <td>${member.registered_doors_count || 0}</td>
                         <td>
                             <a href="#" class="photo-link" onclick="event.preventDefault(); viewMemberPhotos(${client.id}, '${client.name.replace(/'/g, "\\'")}');">
                                 View Photos
