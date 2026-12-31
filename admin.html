@@ -163,11 +163,10 @@
             Hardware ID: <strong id="modalMacDisplay"></strong>
         </p>
 
-        <label for="newDoorNameInput" style="display: block; margin-bottom: 6px; font-weight: bold;">New Door Name:</label>
-        <input type="text" id="newDoorNameInput" placeholder="e.g., Chemistry Lab" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #64748b; margin-bottom: 15px; box-sizing: border-box;" />
-
-        <label for="newDoorNumberInput" style="display: block; margin-bottom: 6px; font-weight: bold;">Door Number:</label>
-        <input type="number" id="newDoorNumberInput" min="1" value="1" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #64748b; margin-bottom: 20px; box-sizing: border-box;" />
+        <label for="newDoorNameInput" style="display: block; margin-bottom: 6px; font-weight: bold;">Door Name (Preset):</label>
+        <input type="text" id="newDoorNameInput" readonly style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #94a3b8; margin-bottom: 12px; cursor: not-allowed;">
+        <label for="newDoorNumberInput" style="display: block; margin-bottom: 6px; font-weight: bold;">Door Number (Preset):</label>
+        <input type="text" id="newDoorNumberInput" readonly style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #94a3b8; margin-bottom: 16px; cursor: not-allowed;">
 
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
             <button onclick="closeRegisterModal()" style="padding: 8px 16px; border-radius: 6px; border: none; background: #475569; color: white; cursor: pointer;">Cancel</button>
