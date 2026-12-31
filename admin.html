@@ -282,7 +282,7 @@ async function checkDoorStatus() {
                 const mac = door.mac || door;
                 return `
                     <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: space-between; align-items: center;">
-                        <span><strong>MAC: ${mac}</strong> (Unclaimed)</span>
+                        <span><strong>${mac}</strong> - ${door.door_name || 'Unclaimed'}</span>
                         <button onclick="claimDoorPrompt('${mac}')" style="padding: 4px 10px; cursor: pointer;">Register</button>
                     </li>`;
             }).join("");
