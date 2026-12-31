@@ -338,10 +338,6 @@ function prefillDoorRegistration(doorId) {
     alert("Server error while registering door.");
   }
 }
-    
-    const data = await res.json();
-    res.ok ? checkDoorStatus() : alert("Failed: " + (data.error || JSON.stringify(data)));
-}
 
 // Run immediately on page load and poll every 15 seconds for new unregistered doors
 window.addEventListener("DOMContentLoaded", () => {
