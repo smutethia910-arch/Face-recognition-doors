@@ -239,6 +239,17 @@
             <button type="button" onclick="closePhotoModal()" style="padding: 8px 14px; background: #dc2626; color: white; border: none; font-weight: bold; cursor: pointer;">Close</button>
         </div>
     </div>
+    </div>
+
+    <!-- Popup Modal for Assigning Registered Doors -->
+    <div id="assignDoorModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center;">
+        <div style="background:#1e293b; color:white; padding:20px; border-radius:10px; width:90%; max-width:400px; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+            <h3 id="assignModalTitle" style="margin-top:0;">Assign Door</h3>
+            <p style="font-size:0.9em; color:#cbd5e1;">Click a registered door to assign it to this member:</p>
+            <div id="availableDoorsList" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto;"></div>
+            <button type="button" onclick="document.getElementById('assignDoorModal').style.display='none'" style="margin-top:15px; width:100%; padding:8px; background:#475569; color:white; border:none; border-radius:6px; cursor:pointer;">Close</button>
+        </div>
+    </div>
  
     <script>
         const BACKEND_URL = "https://face-blockchain-app.onrender.com";
