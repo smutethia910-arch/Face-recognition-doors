@@ -495,6 +495,65 @@ window.addEventListener("DOMContentLoaded", () => {
                 menu.classList.remove("show");
             });
         });
+                // Option 1: Show assigned door names when the count (e.g., 2) is clicked
+        function showMemberDoors(clientName, doorNames) {
+            if (!doorNames) {
+                alert(`${clientName} has no doors assigned yet.`);
+            } else {
+                alert(`${clientName}'s Assigned Doors:\n• ${doorNames.split(', ').join('\n• ')}`);
+            }
+        }
+
+        // Open modal listing only registered doors that are NOT assigned to anyone yet
+        async function openAssignDoorModal(clientId, clientName) {
+            document.getElementById("assignModalTitle").innerText = `Assign Door to ${clientName}`;
+            const listDiv = document.getElementById("availableDoorsList");
+            listDiv.innerHTML = "Loading registered doors...";
+            document.getElementById("assignDoorModal").style.display = "flex";
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/doors`);
+                const doors = await res.json();
+
+                // Filter out doors already assigned to a member
+                const available = doors.filter(d => !d.owner_id || d.owner_id === "Unassigned" || d.owner_id === "default_owner");
+
+                if (available.length === 0) {
+                    listDiv.innerHTML = "<p style='color:#94a3b8;'>No unassigned registered doors available.</p>";
+                    return;
+                }
+
+                listDiv.innerHTML = available.map(door => `
+                    <button type="button" onclick="selectDoorForMember(${clientId}, '${clientName.replace(/'/g, "\\'")}', ${door.id})"
+                            style="text-align:left; padding:10px; background:#0f172a; color:white; border:1px solid #334155; border-radius:6px; cursor:pointer;">
+                        <strong>${door.door_name}</strong> <small style="color:#94a3b8;">(${door.door_number})</small>
+                    </button>
+                `).join("");
+            } catch (e) {
+                listDiv.innerHTML = "<p style='color:#f87171;'>Failed to load registered doors.</p>";
+            }
+        }
+
+        // Assign selected door -> disappears from list & increments member's Registered Doors count
+        async function selectDoorForMember(clientId, clientName, doorId) {
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/assign_user_doors`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ client_id: clientId, door_id: doorId })
+                });
+
+                if (res.ok) {
+                    await loadClients();       // Increments the count (1, 2, 3...) in Registered Doors column
+                    await checkDoorStatus();   // Updates Registered Doors list owner
+                    openAssignDoorModal(clientId, clientName); // Removes the clicked door from the popup list
+                } else {
+                    alert("Failed to assign door.");
+                }
+            } catch (e) {
+                alert("Server error while assigning door.");
+            }
+        }
 
         // Option 2: Open that member's dashboard
         function openMemberDashboard(memberId, email, name) {
