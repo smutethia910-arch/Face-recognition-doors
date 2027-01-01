@@ -63,15 +63,16 @@
         const doorName = (urlParams.get('door') || '').trim().toUpperCase();
 
         const recognizedUserBanner = document.getElementById('recognizedUserBanner');
-                if (doorName) {
-            cardSubtitle.innerHTML = `Door: <strong style="color:#0b5ed7;">${doorName}</strong><br>Choose how you would like to continue`;
-        } else {
-            cardSubtitle.innerHTML = `<span style="color:#dc3545;">No door specified. Please scan the QR code above the door.</span>`;
-        }
-
         const recognizedUserName = document.getElementById('recognizedUserName');
         const cardTitle = document.getElementById('cardTitle');
         const cardSubtitle = document.getElementById('cardSubtitle');
+
+        if (doorName) {
+            cardSubtitle.innerHTML = `Door: <strong style="color:#0b5ed7;">${doorName}</strong><br>Choose how you would like to continue`;
+        } else {
+            cardSubtitle.innerHTML = `<span style="color:#dc3545;">No door specified. Please scan the QR code above the door.</span>`;
+        } 
+
         const optionsContainer = document.getElementById('optionsContainer');
         const openCameraBtn = document.getElementById('openCameraBtn');
         const tryAnotherWayBtn = document.getElementById('tryAnotherWayBtn');
