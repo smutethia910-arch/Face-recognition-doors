@@ -435,9 +435,7 @@
 
         // 0. Assign Door to User (shows only doors assigned by Admin to this client)
         async function openUserAssignDoorModal(doorUserId, doorUserName) {
-            const urlParams = new URLSearchParams(window.location.search);
-            const clientId = urlParams.get("client_id") || localStorage.getItem("client_id") || localStorage.getItem("user_id");
-
+            const clientId = currentUser.id;
             document.querySelectorAll(".dropdown-options").forEach(m => m.classList.remove("show"));
 
             let modal = document.getElementById("userAssignDoorModal");
