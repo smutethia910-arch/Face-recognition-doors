@@ -426,6 +426,79 @@
           });
       });
 
+        // 0. Assign Door to User (shows only doors assigned by Admin to this client)
+        async function openUserAssignDoorModal(doorUserId, doorUserName) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const clientId = urlParams.get("client_id") || localStorage.getItem("client_id") || localStorage.getItem("user_id");
+
+            document.querySelectorAll(".dropdown-options").forEach(m => m.classList.remove("show"));
+
+            let modal = document.getElementById("userAssignDoorModal");
+            if (!modal) {
+                modal = document.createElement("div");
+                modal.id = "userAssignDoorModal";
+                modal.style.cssText = "display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;";
+                modal.innerHTML = `
+                    <div style="background:#0f172a; color:#f8fafc; border:1px solid #334155; padding:20px; border-radius:12px; width:90%; max-width:380px; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+                        <h3 id="userAssignTitle" style="margin-top:0; color:#38bdf8;"></h3>
+                        <p style="font-size:13px; color:#94a3b8; margin-top:-6px;">Select a door assigned to your account:</p>
+                        <div id="userAssignDoorsList" style="margin:12px 0; max-height:55vh; overflow-y:auto;">Loading your doors...</div>
+                        <button type="button" onclick="document.getElementById('userAssignDoorModal').style.display='none'" style="width:100%; padding:10px; background:#334155; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">Close</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById("userAssignTitle").innerText = `Assign Door to ${doorUserName}`;
+            const listDiv = document.getElementById("userAssignDoorsList");
+            listDiv.innerHTML = `<p style="color:#38bdf8; text-align:center;">Loading your doors...</p>`;
+            modal.style.display = "flex";
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/doors`);
+                const doors = await res.json();
+                const myDoors = doors.filter(d => String(d.owner_id) === String(clientId));
+
+                if (myDoors.length === 0) {
+                    listDiv.innerHTML = `<p style="color:#f87171; text-align:center;">No doors assigned to your account by Admin yet.</p>`;
+                    return;
+                }
+
+                listDiv.innerHTML = myDoors.map(door => `
+                    <button type="button" onclick="saveDoorForUser('${doorUserId}', '${door.door_name.replace(/'/g, "\\'")}')"
+                        style="width:100%; text-align:left; padding:12px; margin-bottom:8px; background:#1e293b; color:#fff; border:1px solid #38bdf8; border-radius:8px; cursor:pointer; font-weight:600; display:flex; justify-content:space-between; align-items:center;">
+                        <span>${door.door_name}</span>
+                        <small style="color:#94a3b8;">${door.door_number}</small>
+                    </button>
+                `).join("");
+            } catch (err) {
+                listDiv.innerHTML = `<p style="color:#f87171; text-align:center;">Failed to load your doors.</p>`;
+            }
+        }
+
+        async function saveDoorForUser(doorUserId, doorName) {
+            const listDiv = document.getElementById("userAssignDoorsList");
+            listDiv.innerHTML = `<p style="color:#38bdf8; text-align:center;">Assigning ${doorName}...</p>`;
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/members/${doorUserId}/assign-door`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ door_name: doorName })
+                });
+
+                if (res.ok) {
+                    document.getElementById("userAssignDoorModal").style.display = "none";
+                    await loadDoorUsers();
+                } else {
+                    const err = await res.json();
+                    alert("Failed to assign door: " + (err.error || "Server error"));
+                }
+            } catch (e) {
+                alert("Server error while assigning door.");
+            }
+        }
+
      // 1. Block / Unblock User
                 async function toggleBlockUser(memberId, shouldBlock) {
                 try {
