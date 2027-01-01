@@ -385,7 +385,14 @@
                         <td>${member.name}</td>
                         <td>${member.phone}</td>
                         <td>${member.id_number}</td>
-                        <td>${member.assigned_doors || "None"}</td>
+                        <td>
+                            ${(member.assigned_doors || "").split(",").map(d => d.trim()).filter(Boolean).map(door => `
+                               <span style="display:inline-flex; align-items:center; gap:6px; background:#1e293b; border:1px solid #38bdf8; padding:3px 8px; border-radius:6px; margin:2px; font-size:12px;">
+                                ${door}
+                           <button type="button" onclick="removeDoorFromUser('${member.id}', '${door.replace(/'/g, "\\'")}')" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:0 5px; cursor:pointer; font-weight:bold;" title="Remove door">×</button>
+                          </span>
+                           `).join("") || "None"}
+                        </td>
                         <td>${new Date(member.registered_at).toLocaleString()}</td>
                         <td>
                             <a href="#" class="upload-link" style="color: ${linkColor};" onclick="event.preventDefault(); triggerPhotoUpload('${member.name.replace(/'/g, "\\'")}', this);">
