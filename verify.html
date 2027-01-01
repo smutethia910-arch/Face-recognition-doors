@@ -132,9 +132,9 @@
 
            try {
                 const response = await fetch(`${BACKEND_URL}/verify-face`, {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ image: capturedImageBase64 })
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: capturedImageBase64, door_name: doorName })
              });
             const result = await response.json();
                       if (result.match) {
