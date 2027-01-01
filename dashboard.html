@@ -462,7 +462,7 @@
             modal.style.display = "flex";
 
             try {
-                const res = await fetch("https://face-blockchain-app.onrender.com");
+                const res = await fetch(`${BACKEND_URL}/api/admin/doors`);
                 const doors = await res.json();
                 const myDoors = doors.filter(d => String(d.owner_id) === String(clientId));
 
@@ -488,7 +488,7 @@
             listDiv.innerHTML = `<p style="color:#38bdf8; text-align:center;">Assigning ${doorName}...</p>`;
 
             try {
-                const res = await fetch(`https://face-blockchain-app.onrender.com{doorUserId}/assign-door`, {
+                const res = await fetch(`${BACKEND_URL}/members/${doorUserId}/assign-door`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ door_name: doorName })
@@ -508,7 +508,7 @@
             async function removeDoorFromUser(doorUserId, doorName) {
             if (!confirm(`Remove ${doorName} from this user?`)) return;
             try {
-                const res = await fetch(`https://face-blockchain-app.onrender.com{doorUserId}/remove-door`, {
+                const res = await fetch(`${BACKEND_URL}/members/${doorUserId}/remove-door`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ door_name: doorName })
