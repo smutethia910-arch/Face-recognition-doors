@@ -505,6 +505,23 @@
                 alert("Server error while assigning door.");
             }
         }
+            async function removeDoorFromUser(doorUserId, doorName) {
+            if (!confirm(`Remove ${doorName} from this user?`)) return;
+            try {
+                const res = await fetch(`${BACKEND_URL}/members/${doorUserId}/remove-door`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ door_name: doorName })
+                });
+                if (res.ok) {
+                    await loadDoorUsers();
+                } else {
+                    alert("Failed to remove door.");
+                }
+            } catch (e) {
+                alert("Server error while removing door.");
+            }
+        }
 
      // 1. Block / Unblock User
                 async function toggleBlockUser(memberId, shouldBlock) {
