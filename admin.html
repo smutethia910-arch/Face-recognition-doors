@@ -515,6 +515,7 @@ window.addEventListener("DOMContentLoaded", () => {
             });
         });
                 // Option 1: Show assigned door names when the count (e.g., 2) is clicked
+                function showAssignedDoors(clientId, clientName, doorNames) {
                 if (!doorNames || !doorNames.trim()) {
                 alert(`${clientName} has no doors assigned yet.`);
                 return;
@@ -606,7 +607,7 @@ window.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-                // Assign selected door -> shows "Assigning door to (user)..." -> updates count & removes door from list
+         // Assign selected door -> shows "Assigning door to (user)..." -> updates count & removes door from list
         async function selectDoorForMember(clientId, clientName, doorId) {
             const listDiv = document.getElementById("availableDoorsList");
             const originalHTML = listDiv.innerHTML;
