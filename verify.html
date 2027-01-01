@@ -58,6 +58,9 @@
 
     <script>
         const BACKEND_URL = 'https://face-blockchain-app.onrender.com';
+        // Read the door name from the QR link URL (e.g., verify.html?door=CHEMISTRY%20LAB)
+        const urlParams = new URLSearchParams(window.location.search);
+        const doorName = (urlParams.get('door') || '').trim().toUpperCase();
 
         const recognizedUserBanner = document.getElementById('recognizedUserBanner');
         const recognizedUserName = document.getElementById('recognizedUserName');
