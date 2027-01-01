@@ -477,7 +477,8 @@
                     </button>
                 `).join("");
             } catch (err) {
-                listDiv.innerHTML = `<p style="color:#f87171; text-align:center;">Failed to load your doors.</p>`;
+                listDiv.innerHTML = `<p style="color:#f87171; text-align:center;">Error: ${err.message}</p>`;
+
             }
         }
 
