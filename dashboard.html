@@ -465,6 +465,7 @@
               const doors = Array.isArray(data) ? data : (data.doors || []);
               const myDoors = doors.filter(d => String(d.owner_id) === String(clientId));
 
+                if (myDoors.length === 0) {
                     listDiv.innerHTML = `<p style="color:#f87171; text-align:center;">No doors assigned to your account by Admin yet.</p>`;
                     return;
                 }
