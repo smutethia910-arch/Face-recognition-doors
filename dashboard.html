@@ -385,7 +385,7 @@
                         <td>${member.name}</td>
                         <td>${member.phone}</td>
                         <td>${member.id_number}</td>
-                        <td>${user.assigned_doors || memberAssignedDoors || "None"}</td>
+                        <td>${member.assigned_doors || "None"}</td>
                         <td>${new Date(member.registered_at).toLocaleString()}</td>
                         <td>
                             <a href="#" class="upload-link" style="color: ${linkColor};" onclick="event.preventDefault(); triggerPhotoUpload('${member.name.replace(/'/g, "\\'")}', this);">
