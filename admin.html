@@ -250,6 +250,14 @@
             <button type="button" onclick="document.getElementById('assignDoorModal').style.display='none'" style="margin-top:15px; width:100%; padding:8px; background:#475569; color:white; border:none; border-radius:6px; cursor:pointer;">Close</button>
         </div>
     </div>
+    
+    <div id="viewDoorsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; color:#111; padding:20px; border-radius:10px; width:90%; max-width:380px;">
+    <h3 id="viewDoorsTitle" style="margin-top:0;">Assigned Doors</h3>
+    <div id="viewDoorsList"></div>
+    <button onclick="document.getElementById('viewDoorsModal').style.display='none'" style="margin-top:15px; width:100%; padding:10px; background:#0b5ed7; color:#fff; border:none; border-radius:6px; cursor:pointer;">Close</button>
+  </div>
+</div>
  
     <script>
         const BACKEND_URL = "https://face-blockchain-app.onrender.com";
@@ -507,11 +515,63 @@ window.addEventListener("DOMContentLoaded", () => {
             });
         });
                 // Option 1: Show assigned door names when the count (e.g., 2) is clicked
-        function showMemberDoors(clientName, doorNames) {
-            if (!doorNames) {
+                if (!doorNames || !doorNames.trim()) {
                 alert(`${clientName} has no doors assigned yet.`);
-            } else {
-                alert(`${clientName}'s Assigned Doors:\n• ${doorNames.split(', ').join('\n• ')}`);
+                return;
+            }
+
+            // Create modal once if it doesn't exist yet
+            let modal = document.getElementById("viewAssignedDoorsModal");
+            if (!modal) {
+                modal = document.createElement("div");
+                modal.id = "viewAssignedDoorsModal";
+                modal.style.cssText = "display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;";
+                modal.innerHTML = `
+                    <div style="background:#0f172a; color:#f8fafc; border:1px solid #334155; padding:20px; border-radius:12px; width:90%; max-width:380px; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+                        <h3 id="viewAssignedTitle" style="margin-top:0; color:#38bdf8;"></h3>
+                        <div id="viewAssignedList" style="margin:12px 0;"></div>
+                        <button onclick="document.getElementById('viewAssignedDoorsModal').style.display='none'" style="width:100%; padding:10px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Close</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById("viewAssignedTitle").innerText = `${clientName}'s Assigned Doors`;
+            const listDiv = document.getElementById("viewAssignedList");
+            const doors = doorNames.split(",").map(d => d.trim()).filter(Boolean);
+
+            listDiv.innerHTML = doors.map(door => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; margin-bottom:8px; background:#1e293b; border-radius:8px; border:1px solid #334155;">
+                    <span style="font-weight:600;">• ${door}</span>
+                    <button onclick="unassignDoorFromMember(${clientId}, '${door.replace(/'/g, "\\'")}')" style="background:#ef4444; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">Delete</button>
+                </div>
+            `).join("");
+
+            modal.style.display = "flex";
+        }
+
+        async function unassignDoorFromMember(clientId, doorName) {
+            if (!confirm(`Remove ${doorName} and return it to the available list?`)) return;
+            const listDiv = document.getElementById("viewAssignedList");
+            listDiv.innerHTML = `<p style="color:#38bdf8; text-align:center;">Removing ${doorName}...</p>`;
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/unassign_user_door`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ client_id: clientId, door_name: doorName })
+                });
+
+                if (res.ok) {
+                    document.getElementById("viewAssignedDoorsModal").style.display = "none";
+                    await loadClients();      // Updates Registered Doors count (1 -> 0)
+                    await checkDoorStatus();  // Updates Registered Doors status
+                } else {
+                    const err = await res.json();
+                    alert("Failed to remove door: " + (err.error || "Server error"));
+                }
+            } catch (e) {
+                alert("Server error while removing door.");
             }
         }
 
