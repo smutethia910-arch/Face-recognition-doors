@@ -216,7 +216,7 @@
                 const response = await fetch(`${BACKEND_URL}/verify-otp`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ otp: code })
+                    body: JSON.stringify({ otp: code, door_name: doorName })
                 });
                 const result = await response.json();
 
@@ -250,7 +250,9 @@
             clearInterval(timerInterval);
             recognizedUserBanner.style.display = 'none';
             cardTitle.textContent = "Verify Access";
-            cardSubtitle.textContent = "Choose how you would like to continue";
+            cardSubtitle.innerHTML = doorName
+            ? `Door: <strong style="color:#0b5ed7;">${doorName}</strong><br>Choose how you would like to continue`
+            : "Choose how you would like to continue";
             videoElement.style.display = 'none';
             captureBtn.style.display = 'none';
             captureBtn.disabled = false;
