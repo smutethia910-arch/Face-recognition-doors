@@ -158,9 +158,13 @@
           const res = await fetch(BACKEND_URL + "/api/doors-status");
           const states = await res.json();
           badge.textContent = "Backend: Live OTP Sync";
-          badge.classList.add("connected");
-          for (let id = 1; id <= 10; id++) {
-            window.setDoorState(id, states[id] === "OPEN" || states[String(id)] === "OPEN");
+             badge.classList.add("connected");
+          for (let room of ROOM_CONFIG) {
+          const keyById = String(room.id);
+          const keyByName = room.name.toUpperCase();
+          const isOpen = states[keyById] === "OPEN" || states[keyByName] === "OPEN";
+          window.setDoorState(room.id, isOpen);
+           }
           }
         } catch (err) {
           badge.textContent = "Backend: Waiting...";
