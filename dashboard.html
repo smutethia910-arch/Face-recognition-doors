@@ -261,7 +261,7 @@
         async function loadBlockchainLogs() {
             const tbody = document.getElementById("blockchainTableBody");
             const statusBanner = document.getElementById("chainIntegrityStatus");
-            tbody.innerHTML = `<tr><td colspan="7">Fetching blockchain ledger...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8">Fetching blockchain ledger...</td></tr>`;
 
             try {
                 const response = await fetch(`${BACKEND_URL}/access-logs/${currentUser.id}`);
